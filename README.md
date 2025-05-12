@@ -64,41 +64,48 @@ We can configure java-tron node IP and port in ``src/main/resources/config.conf`
 Following is a list of Tron Wallet-cli commands:
 For more information on a specific command, just type the command on terminal when you start your Wallet.
 
-| [AddTransactionSign](#How-to-use-the-multi-signature-feature-of-wallet-cli) | [ApproveProposal](#Approvecancel-the-proposal)  | [AssetIssue](#How-to-issue-TRC10-tokens) |
-| :---------:|:---------:|:--------: |
-| [BackupShieldedTRC20Wallet](#How-to-transfer-shielded-TRC20-token) | [BackupWallet](#Wallet-related-commands)| [BackupWallet2Base64](#Wallet-related-commands) |
-| [BroadcastTransaction](#Some-others) | [ChangePassword](#Wallet-related-commands)| [CreateProposal](#How-to-initiate-a-proposal) 
-| [DeleteProposal](#Cancel-the-created-proposal) | [DeployContract](#How-to-use-smart-contract) | [ExchangeCreate](#How-to-trade-on-the-exchange) |
-| [ExchangeInject](#How-to-trade-on-the-exchange) | [ExchangeTransaction](#How-to-trade-on-the-exchange) | [ExchangeWithdraw](#How-to-trade-on-the-exchange) |
-| [FreezeBalance](#How-to-delegate-resourcee) | [GenerateAddress](#Account-related-commands) | [GenerateShieldedTRC20Address](#How-to-transfer-shielded-TRC20-token)|
-| [GetAccount](#Account-related-commands) |[GetAccountNet](#Account-related-commands) | [GetAccountResource](#Account-related-commands) | 
-| [GetAddress](#Account-related-commands) | [GetAkFromAsk](#How-to-transfer-shielded-TRC20-token) |[GetAssetIssueByAccount](#How-to-issue-TRC10-tokens) | 
-| [GetAssetIssueById](#How-to-issue-TRC10-tokens) | [GetAssetIssueByName](#How-to-issue-TRC10-tokens) |[GetAssetIssueListByName](#How-to-issue-TRC10-tokens) | 
-| [GetBalance](#Account-related-commands) | [GetBlock](#How-to-get-block-information) |[GetBlockById](#How-to-get-block-information) | 
-| [GetBlockByLatestNum](#How-to-get-block-information) | [GetBlockByLimitNext](#How-to-get-block-information) | [GetBrokerage](#Brokerage) | 
-| [GetContract](#How-to-use-smart-contracts) | [GetDelegatedResource](#How-to-delegate-resource) |[GetDelegatedResourceAccountIndex](#How-to-delegate-resource) | 
-| [GetDiversifier](#How-to-transfer-shielded-TRC20-token)| [GetExpandedSpendingKey](#How-to-transfer-shielded-TRC20-token)| [GetIncomingViewingKey](#How-to-transfer-shielded-TRC20-token)  | 
-| [GetMarketOrderByAccount](#How-to-use-tron-dex-to-sell-asset)| [GetMarketOrderById](#How-to-use-tron-dex-to-sell-asset)| [GetMarketOrderListByPair](#How-to-use-tron-dex-to-sell-asset)  | 
-| [GetMarketPairList](#How-to-use-tron-dex-to-sell-asset)| [GetMarketPriceByPair](#How-to-use-tron-dex-to-sell-asset)| [GetNextMaintenanceTime](#Some-others) | 
-| [GetNkFromNsk](#How-to-transfer-shielded-TRC20-token) | [GetProposal](#Get-proposal-information) | [GetShieldedPaymentAddress](#How-to-transfer-shielded-TRC20-token)| 
-| [GetSpendingKey](#How-to-transfer-shielded-TRC20-token) | [GetReward](#Brokerage) |  [GetTransactionApprovedList](#How-to-use-the-multi-signature-feature-of-wallet-cli) |
-| [GetTransactionById](#How-to-get-transaction-information) | [GetTransactionCountByBlockNum](#How-to-get-transaction-information) | [GetTransactionInfoByBlockNum](#How-to-get-transaction-information) | 
-| [GetTransactionInfoById](#How-to-get-transaction-information) | [GetTransactionSignWeight](#How-to-use-the-multi-signature-feature-of-wallet-cli) | [ImportShieldedTRC20Wallet](#How-to-transfer-shielded-TRC20-token) | 
-| [ImportWallet](#Wallet-related-commands) | [ImportWalletByBase64](#Wallet-related-commands) | [ListAssetIssue](#Get-Token10) | 
-| [ListExchanges](#How-to-trade-on-the-exchange) | [ListExchangesPaginated](#How-to-trade-on-the-exchange) | [ListNodes](#Some-others) | 
-| [ListShieldedTRC20Address](#How-to-transfer-shielded-TRC20-token) | [ListShieldedTRC20Note](#How-to-transfer-shielded-TRC20-token) | [ListProposals](#How-to-initiate-a-proposal) | 
-| [ListProposalsPaginated](#How-to-initiate-a-proposal) | [ListWitnesses](#Some-others) | [LoadShieldedTRC20Wallet](#How-to-transfer-shielded-TRC20-token) | 
-| [Login](#Command-line-operation-flow-example) | [MarketCancelOrder](#How-to-use-tron-dex-to-sell-asset) | [MarketSellAsset](#How-to-use-tron-dex-to-sell-asset)| 
-| [ParticipateAssetIssue](#How-to-issue-TRC10-tokens) | [RegisterWallet](#Wallet-related-commands) | [ResetShieldedTRC20Note](#How-to-transfer-shielded-TRC20-token) | 
-| [ScanShieldedTRC20NoteByIvk](#How-to-transfer-shielded-TRC20-token) |  [ScanShieldedTRC20NoteByOvk](#How-to-transfer-shielded-TRC20-token) |[SendCoin](#How-to-use-the-multi-signature-feature-of-wallet-cli) | 
-| [SendShieldedTRC20Coin](#How-to-transfer-shielded-TRC20-token) | [SendShieldedTRC20CoinWithoutAsk](#How-to-transfer-shielded-TRC20-token) | [SetShieldedTRC20ContractAddress](#How-to-transfer-shielded-TRC20-token) | 
-| [ShowShieldedTRC20AddressInfo](#How-to-transfer-shielded-TRC20-token) | [TransferAsset](#How-to-issue-TRC10-tokens) | [TriggerContract](#How-to-use-smart-contracts) |
-| [UnfreezeAsset](#How-to-issue-TRC10-tokens) | [UnfreezeBalance](#How-to-delegate-resource) |[UpdateAsset](#How-to-issue-TRC10-tokens) | 
-| [UpdateBrokerage](#Brokerage) | [UpdateEnergyLimit](#How-to-use-smart-contracts) |[UpdateSetting](#How-to-use-smart-contracts) | 
-| [UpdateAccountPermission](#How-to-use-the-multi-signature-feature-of-wallet-cli) | [VoteWitness](#How-to-vote) | [FreezeBalanceV2](#How-to-freezev2) |
-| [UnfreezeBalanceV2](#How-to-freezev2) | [DelegateResource](#How-to-freezev2) | [UnDelegateResource](#How-to-freezev2) |
-| [WithdrawExpireUnfreeze](#How-to-freezev2) | [GetDelegatedResourceV2](#How-to-freezev2) | [GetDelegatedResourceAccountIndexV2](#How-to-freezev2) |
-| [GetCanDelegatedMaxSize](#How-to-freezev2) | [GetAvailableUnfreezeCount](#How-to-freezev2) | [GetCanWithdrawUnfreezeAmount](#How-to-freezev2) |
+|   [AddTransactionSign](#How-to-use-the-multi-signature-feature-of-wallet-cli)    |                [ApproveProposal](#Approve--disapprove-a-proposal)                 |                          [AssetIssue](#Issue-trc10-tokens)                          |
+|:--------------------------------------------------------------------------------:|:---------------------------------------------------------------------------------:|:-----------------------------------------------------------------------------------:|
+|        [BackupShieldedTRC20Wallet](#How-to-transfer-shielded-TRC20-token)        |                     [BackupWallet](#Wallet-related-commands)                      |                   [BackupWallet2Base64](#Wallet-related-commands)                   |
+|                       [BroadcastTransaction](#Some-others)                       |                    [ChangePassword](#Wallet-related-commands)                     |                       [CreateProposal](#Initiate-a-proposal)                        |
+|                  [DeleteProposal](#Delete-an-existed-proposal)                   |                   [DeployContract](#How-to-use-smart-contract)                    |                   [ExchangeCreate](#How-to-trade-on-the-exchange)                   |
+|                 [ExchangeInject](#How-to-trade-on-the-exchange)                  |               [ExchangeTransaction](#How-to-trade-on-the-exchange)                |                  [ExchangeWithdraw](#How-to-trade-on-the-exchange)                  |
+|                       [FreezeBalance](#Delegate-resource)                        |                   [GenerateAddress](#Account-related-commands)                    |        [GenerateShieldedTRC20Address](#How-to-transfer-shielded-TRC20-token)        |
+|                     [GetAccount](#Account-related-commands)                      |                    [GetAccountNet](#Account-related-commands)                     |                   [GetAccountResource](#Account-related-commands)                   | 
+|                     [GetAddress](#Account-related-commands)                      |               [GetAkFromAsk](#How-to-transfer-shielded-TRC20-token)               |          [GetAssetIssueByAccount](#How-to-obtain-trc10-token-information)           | 
+|           [GetAssetIssueById](#How-to-obtain-trc10-token-information)            |           [GetAssetIssueByName](#How-to-obtain-trc10-token-information)           |          [GetAssetIssueListByName](#How-to-obtain-trc10-token-information)          | 
+|                     [GetBalance](#Account-related-commands)                      |                     [GetBlock](#How-to-get-block-information)                     |                    [GetBlockById](#How-to-get-block-information)                    | 
+|               [GetBlockByLatestNum](#How-to-get-block-information)               |               [GetBlockByLimitNext](#How-to-get-block-information)                |                             [GetBrokerage](#Brokerage)                              | 
+|                 [GetContract](#Get-details-of-a-smart-contract)                  |                 [GetDelegatedResource](#How-to-delegate-resource)                 |            [GetDelegatedResourceAccountIndex](#How-to-delegate-resource)            | 
+|             [GetDiversifier](#How-to-transfer-shielded-TRC20-token)              |          [GetExpandedSpendingKey](#How-to-transfer-shielded-TRC20-token)          |           [GetIncomingViewingKey](#How-to-transfer-shielded-TRC20-token)            | 
+|          [GetMarketOrderByAccount](#How-to-use-tron-dex-to-sell-asset)           |             [GetMarketOrderById](#How-to-use-tron-dex-to-sell-asset)              |           [GetMarketOrderListByPair](#How-to-use-tron-dex-to-sell-asset)            | 
+|             [GetMarketPairList](#How-to-use-tron-dex-to-sell-asset)              |            [GetMarketPriceByPair](#How-to-use-tron-dex-to-sell-asset)             |                       [GetNextMaintenanceTime](#Some-others)                        | 
+|              [GetNkFromNsk](#How-to-transfer-shielded-TRC20-token)               |                    [GetProposal](#Obtain-proposal-information)                    |         [GetShieldedPaymentAddress](#How-to-transfer-shielded-TRC20-token)          | 
+|             [GetSpendingKey](#How-to-transfer-shielded-TRC20-token)              |                              [GetReward](#Brokerage)                              | [GetTransactionApprovedList](#How-to-use-the-multi-signature-feature-of-wallet-cli) |
+|            [GetTransactionById](#How-to-get-transaction-information)             |       [GetTransactionCountByBlockNum](#How-to-get-transaction-information)        |         [GetTransactionInfoByBlockNum](#How-to-get-transaction-information)         | 
+|          [GetTransactionInfoById](#How-to-get-transaction-information)           | [GetTransactionSignWeight](#How-to-use-the-multi-signature-feature-of-wallet-cli) |         [ImportShieldedTRC20Wallet](#How-to-transfer-shielded-TRC20-token)          | 
+|                     [ImportWallet](#Wallet-related-commands)                     |                 [ImportWalletByBase64](#Wallet-related-commands)                  |              [ListAssetIssue](#How-to-obtain-trc10-token-information)               | 
+|                  [ListExchanges](#How-to-trade-on-the-exchange)                  |              [ListExchangesPaginated](#How-to-trade-on-the-exchange)              |                              [ListNodes](#Some-others)                              | 
+|        [ListShieldedTRC20Address](#How-to-transfer-shielded-TRC20-token)         |          [ListShieldedTRC20Note](#How-to-transfer-shielded-TRC20-token)           |                    [ListProposals](#Obtain-proposal-information)                    | 
+|              [ListProposalsPaginated](#Obtain-proposal-information)              |                           [ListWitnesses](#Some-others)                           |          [LoadShieldedTRC20Wallet](#How-to-transfer-shielded-TRC20-token)           | 
+|                  [Login](#Command-line-operation-flow-example)                   |              [MarketCancelOrder](#How-to-use-tron-dex-to-sell-asset)              |                [MarketSellAsset](#How-to-use-tron-dex-to-sell-asset)                | 
+|       [ParticipateAssetIssue](#Participating-in-the-issue-of-trc10-token)        |                    [RegisterWallet](#Wallet-related-commands)                     |           [ResetShieldedTRC20Note](#How-to-transfer-shielded-TRC20-token)           | 
+|       [ScanShieldedTRC20NoteByIvk](#How-to-transfer-shielded-TRC20-token)        |        [ScanShieldedTRC20NoteByOvk](#How-to-transfer-shielded-TRC20-token)        |          [SendCoin](#How-to-use-the-multi-signature-feature-of-wallet-cli)          | 
+|          [SendShieldedTRC20Coin](#How-to-transfer-shielded-TRC20-token)          |     [SendShieldedTRC20CoinWithoutAsk](#How-to-transfer-shielded-TRC20-token)      |      [SetShieldedTRC20ContractAddress](#How-to-transfer-shielded-TRC20-token)       | 
+|      [ShowShieldedTRC20AddressInfo](#How-to-transfer-shielded-TRC20-token)       |                      [TransferAsset](#Trc10-token-transfer)                       |                     [TriggerContract](#Trigger-smart-contarct)                      |
+|                      [UnfreezeAsset](#Unfreeze-trc10-token)                      |                   [UnfreezeBalance](#How-to-delegate-resource)                    |                  [UpdateAsset](#Update-parameters-of-trc10-token)                   | 
+|                          [UpdateBrokerage](#Brokerage)                           |              [UpdateEnergyLimit](#Update-smart-contract-parameters)               |                 [UpdateSetting](#Update-smart-contract-parameters)                  | 
+| [UpdateAccountPermission](#How-to-use-the-multi-signature-feature-of-wallet-cli) |                            [VoteWitness](#How-to-vote)                            |                         [FreezeBalanceV2](#How-to-freezev2)                         |
+|                      [UnfreezeBalanceV2](#How-to-freezev2)                       |                       [DelegateResource](#How-to-freezev2)                        |                       [UnDelegateResource](#How-to-freezev2)                        |
+|                    [WithdrawExpireUnfreeze](#How-to-freezev2)                    |                      [CancelAllUnfreezeV2](#How-to-freezev2)                      |                     [GetDelegatedResourceV2](#How-to-freezev2)                      | 
+|              [GetDelegatedResourceAccountIndexV2](#How-to-freezev2)              |                    [GetCanDelegatedMaxSize](#How-to-freezev2)                     |                    [GetAvailableUnfreezeCount](#How-to-freezev2)                    |
+|                 [GetCanWithdrawUnfreezeAmount](#How-to-freezev2)                 |              [GetBandwidthPrices](#Get-resource-prices-and-memo-fee)              |                [GetEnergyPrices](#Get-resource-prices-and-memo-fee)                 |
+|                 [GetMemoFee](#Get-resource-prices-and-memo-fee)                  |               [ImportWalletByMnemonic](#import-and-export-mnemonic)               |                 [ExportWalletMnemonic](#import-and-export-mnemonic)                 |
+|                   [GenerateSubAccount](#generate-sub-account)                    |                   [ClearWalletKeystore](#clear-wallet-keystore)                   |               [ExportWalletKeystore](#export-import-wallet-keystore)                |
+|             [ImportWalletByKeystore](#export-import-wallet-keystore)             |                 [ImportWalletByLedger](#import-wallet-by-ledger)                  |                               [LoginAll](#login-all)                                |
+|                                  [Lock](#lock)                                   |                                 [Unlock](#unlock)                                 |                            [ResetWallet](#reset-wallet)                             |
+|                         [CreateAccount](#create-account)                         |                          [SwitchWallet](#switch-wallet)                           |
+
 
 Type any one of the listed commands, to display how-to tips.
 
@@ -241,8 +248,10 @@ This part of the funds will be burned directly.
 
 ## How to create account
 
-It is not allowed to create accounts directly. You can only create accounts by transferring funds to non-existing accounts.
+You can create accounts by transferring funds to non-existing accounts or initiating a transaction to create an account using the **CreateAccount** command.
 Transferring to a non-existent account has minimum restriction amount of **1TRX**.
+Creating an account through the CreateAccount command will still burn **1TRX**.
+
 
 ## Command line operation flow example
 
@@ -582,8 +591,8 @@ GetProposal
 
 ## How to trade on the exchange
 
-The trading and price fluctuations of trading pairs are in accordance with the [Bancor Agreement](https://storage.googleapis.com/website-bancor/2018/04/01ba8253-bancor_protocol_whitepaper_en.pdf),
-which can be found in TRON's [related documents](https://developers.tron.network/docs/tronscan-dex).
+The trading and price fluctuations of trading pairs are in accordance with the Bancor Agreement,
+which can be found in TRON's [related documents](https://tronprotocol.github.io/documentation-en/clients/wallet-cli-command/#dex).
 
 ### Create a trading pair
 
@@ -691,49 +700,7 @@ three types of accesses:
 The rest of the users will be granted
 
 ```console
-> Updateaccountpermission TRGhNNfnmgLegT4zHNjEqDSADjgmnHvubJ \
-{
-  "owner_permission": {
-    "type": 0,
-    "permission_name": "owner",
-    "threshold": 1,
-    "keys": [
-      {
-        "address": "TRGhNNfnmgLegT4zHNjEqDSADjgmnHvubJ",
-        "weight": 1
-      }
-    ]
-  },
-  "witness_permission": {
-    "type": 1,
-    "permission_name": "owner",
-    "threshold": 1,
-    "keys": [
-      {
-        "address": "TRGhNNfnmgLegT4zHNjEqDSADjgmnHvubJ",
-        "weight": 1
-      }
-    ]
-  },
-  "active_permissions": [
-    {
-      "type": 2,
-      "permission_name": "active12323",
-      "threshold": 2,
-      "operations": "7fff1fc0033e0000000000000000000000000000000000000000000000000000",
-      "keys": [
-        {
-          "address": "TNhXo1GbRNCuorvYu5JFWN3m2NYr9QQpVR",
-          "weight": 1
-        },
-        {
-          "address": "TKwhcDup8L2PH5r6hxp5CQvQzZqJLmKvZP",
-          "weight": 1
-        }
-      ]
-    }
-  ]
-}
+> Updateaccountpermission TRGhNNfnmgLegT4zHNjEqDSADjgmnHvubJ {"owner_permission":{"type":0,"permission_name":"owner","threshold":1,"keys":[{"address":"TRGhNNfnmgLegT4zHNjEqDSADjgmnHvubJ","weight":1}]},"witness_permission":{"type":1,"permission_name":"owner","threshold":1,"keys":[{"address":"TRGhNNfnmgLegT4zHNjEqDSADjgmnHvubJ","weight":1}]},"active_permissions":[{"type":2,"permission_name":"active12323","threshold":2,"operations":"7fff1fc0033e0000000000000000000000000000000000000000000000000000","keys":[{"address":"TNhXo1GbRNCuorvYu5JFWN3m2NYr9QQpVR","weight":1},{"address":"TKwhcDup8L2PH5r6hxp5CQvQzZqJLmKvZP","weight":1}]}]}
 ```
 
 The account TRGhNNfnmgLegT4zHNjEqDSADjgmnHvubJ gives the owner access to itself, active access to
@@ -1342,6 +1309,46 @@ wallet> GetTransactionById e5763ab8dfb1e7ed076770d55cf3c1ddaf36d75e23ec8330f99df
     "raw_data_hex":"0a020000220819b59068c6058ff44096e18bb5d1305a5a083812560a3b747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e5769746864726177457870697265556e667265657a65436f6e747261637412170a154159e3741a68ec3e1ebba80ad809d5ccd31674236e7093b3e5aad130"
 }
 ```
+> cancelAllUnfreezeV2 [OwnerAddress]
+
+OwnerAddress
+> The address of the account that initiated the transaction, optional, default is the address of the login account.
+
+Example:
+```console
+wallet> cancelAllUnfreezeV2 TJAVcszse667FmSNCwU2fm6DmfM5D4AyDh
+txid is e5763ab8dfb1e7ed076770d55cf3c1ddaf36d75e23ec8330f99df7e98f54a147
+wallet> GetTransactionById e5763ab8dfb1e7ed076770d55cf3c1ddaf36d75e23ec8330f99df7e98f54a147
+{
+    "ret":[
+        {
+            "contractRet":"SUCCESS"
+        }
+    ],
+    "signature":[
+        "f8f02b5aa634b8666862a6d2ed68fcfd90afc616d14062952b0b09f0404d9bca6c4d3dc6dab082784950ff1ded235a07dab0d738c8a202be9451d5ca92b8eece01"
+    ],
+    "txID":"e5763ab8dfb1e7ed076770d55cf3c1ddaf36d75e23ec8330f99df7e98f54a147",
+    "raw_data":{
+        "contract":[
+            {
+                "parameter":{
+                    "value":{
+                        "owner_address":"4159e3741a68ec3e1ebba80ad809d5ccd31674236e"
+                    },
+                    "type_url":"type.googleapis.com/protocol.CancelAllUnfreezeV2"
+                },
+                "type":"CancelAllUnfreezeV2Contract"
+            }
+        ],
+        "ref_block_bytes":"0000",
+        "ref_block_hash":"19b59068c6058ff4",
+        "expiration":1671122055318,
+        "timestamp":1671100455315
+    },
+    "raw_data_hex":"0a020000220819b59068c6058ff44096e18bb5d1305a5a083812560a3b747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e5769746864726177457870697265556e667265657a65436f6e747261637412170a154159e3741a68ec3e1ebba80ad809d5ccd31674236e7093b3e5aad130"
+}
+```
 
 ### get resource delegation information use v2 API
 
@@ -1432,6 +1439,288 @@ wallet> getCanWithdrawUnfreezeAmount TJAVcszse667FmSNCwU2fm6DmfM5D4AyDh 16711003
 {
 	"amount": 9000000
 }
+```
+## Get resource prices and memo fee
+    > getbandwidthprices
+> get historical unit price of bandwidth
+
+Example:
+```console
+wallet> getBandwidthPrices
+{
+    "prices": "0:10,1606537680000:40,1614238080000:140,1626581880000:1000,1626925680000:140,1627731480000:1000"
+}
+```
+    > getenergyprices
+> get historical unit price of energy
+
+Example:
+```console
+wallet> getEnergyPrices
+{
+    "prices": "0:100,1575871200000:10,1606537680000:40,1614238080000:140,1635739080000:280,1681895880000:420"
+}
+```
+    > getmemofee
+> get memo fee
+
+Example:
+```console
+wallet> getMemoFee
+{
+    "prices": "0:0,1675492680000:1000000"
+}
+```
+## import and export mnemonic
+    >ImportWalletByMnemonic
+>Import wallet, you need to set a password, mnemonic
+
+Example:
+```console
+wallet> ImportWalletByMnemonic
+Please input password.
+password:
+Please input password again.
+password:
+Please enter 12 words (separated by spaces) [Attempt 1/3]:
+```
+
+    >ExportWalletMnemonic
+>export mnemonic of the address in the wallet
+
+Example:
+```console
+wallet> ExportWalletMnemonic
+Please input your password.
+password:
+exportWalletMnemonic successful !!
+a*ert tw*st co*rect mat*er pa*s g*ther p*t p*sition s*op em*ty coc*nut aband*n
+```
+
+## generate sub account
+    >GenerateSubAccount
+>generate subaccount using the mnemonic in the wallet
+
+Example:
+```console
+wallet> GenerateSubAccount  
+Please input your password.  
+password:  
+
+=== Sub Account Generator ===  
+-----------------------------  
+Default Address: TYEhEg7b7tXm92UDbRDXPtJNU6T9xVGbbo  
+Default Path: m/44'/195'/0'/0/1  
+-----------------------------  
+
+1. Generate Default Path  
+2. Change Account  
+3. Custom Path  
+
+Enter your choice (1-3): 1  
+mnemonic file : ./Mnemonic/TYEhEg7b7tXm92UDbRDXPtJNU6T9xVGbbo.json  
+Generate a sub account successful, keystore file name is TYEhEg7b7tXm92UDbRDXPtJNU6T9xVGbbo.json  
+generateSubAccount successful.  
+```
+## clear wallet keystore
+    >ClearWalletKeystore
+>clear wallet keystore of the login account
+
+Example:
+```console
+wallet> ClearWalletKeystore 
+
+Warning: Dangerous operation!
+This operation will permanently delete the Wallet&Mnemonic files of the Address: TABWx7yFhWrvZHbwKcCmFLyPLWjd2dZ2Rq
+Warning: The private key and mnemonic words will be permanently lost and cannot be recovered!
+Continue? (y/Y to proceed):y
+
+Final confirmation:
+Please enter: 'DELETE' to confirm the delete operation:
+Confirm: (DELETE): DELETE
+
+File deleted successfully:
+- /wallet-cli/Wallet/TABWx8yFhWrvZHbwKcCmFLyPLWjd2dZ2Rq.json
+- /wallet-cli/Mnemonic/TABWx8yFhWrvZHbwKcCmFLyPLWjd2dZ2Rq.json
+ClearWalletKeystore successful !!!
+```
+## export import wallet keystore
+    >ExportWalletKeystore
+>export the wallet keystore to the format of tronlink wallet
+
+Example:
+```console
+wallet> ExportWalletKeystore tronlink /tmp
+Please input your password.
+password:
+exported keystore file : /tmp/TYdhEg8b7tXm92UDbRDXPtJNU6T9xVGbbo.json
+exportWalletKeystore successful !!
+```
+    >ImportWalletByKeystore
+>import the keystore file of tronlink wallet to wallet-cli 
+
+Example:
+```console
+wallet> ImportWalletByKeystore tronlink /tmp/tronlink.json
+Please input password.
+password:
+Please input password again.
+password:
+fileName = TYQq6zp51unQDNELmT4xKMWh5WLcwpCDZJ.json
+importWalletByKeystore successful !!
+```
+## import wallet by ledger
+    >ImportWalletByLedger
+>import the derived account of ledger to wallet-cli
+
+Example:
+```console
+wallet> ImportWalletByLedger
+((Note:This will pair Ledger to user your hardward wallet)
+Only one Ledger device is supported. If you have multiple devices, please ensure only one is connected.
+Ledger device found: Nano X
+Please input password.
+password:
+Please input password again.
+password:
+-------------------------------------------------
+Default Account Address: TAT1dA8F9HXGqmhvMCjxCKAD29YxDRw81y
+Default Path: m/44'/195'/0'/0/0
+-------------------------------------------------
+1. Import Default Account
+2. Change Path
+3. Custom Path
+Select an option: 1
+Import a wallet by Ledger successful, keystore file : ./Wallet/Ledger-TAT1dA8F9HXGqmhvMCjxCKAD29YxDRw81y.json
+You are now logged in, and you can perform operations using this account.
+```
+## login all
+    > LoginAll
+>Multiple Keystore accounts can be logged in with a unified password
+
+Example:
+```console
+wallet> loginall
+Please input your password.
+password: 
+Use user defined config file in current dir
+WalletApi getRpcVsersion: 2
+[========================================] 100%
+The 1th keystore file name is TJEEKTmaVTYSpJAxahtyuofnDSpe2seajB.json
+The 2th keystore file name is TX1L9xonuUo1AHsjUZ3QzH8wCRmKm56Xew.json
+The 3th keystore file name is TVuVqnJFuuDxN36bhEbgDQS7rNGA5dSJB7.json
+The 4th keystore file name is Ledger-TRvVXgqddDGYRMx3FWf2tpVxXQQXDZxJQe.json
+The 5th keystore file name is TYXFDtn86VPFKg4mkwMs45DKDcpAyqsada.json
+Please choose between 1 and 5
+5
+LoginAll  successful !!!
+```
+
+## lock
+    > Lock
+>To use the lock function of the login account, it is necessary to configure **lockAccount = true** in the **config.conf**.
+The current login account is locked, which means that signatures and transactions are not allowed.
+
+Example:
+```console
+wallet> lock
+lock  successful !!!
+```
+
+## unlock
+    > Unlock
+>To use the unlock function of the login account, it is necessary to configure **lockAccount = true** in the **config.conf**.
+After the current login account is locked, it can be unlocked. By default, it will be unlocked again after 300 seconds. Unlocking can specify parameters in seconds.
+
+Example:
+```console
+wallet> unlock 60
+Please input your password.
+password: 
+unlock  successful !!!
+```
+
+## switch wallet
+    > SwitchWallet
+>After logging in with the LoginAll command, you can switch wallets
+
+Example:
+```console
+wallet> switchwallet
+The 1th keystore file name is TJEEKTmaVTYSpJAxahtyuofnDSpe2seajB.json
+The 2th keystore file name is TX1L9xonuUo1AHsjUZ3QzH8wCRmKm56Xew.json
+The 3th keystore file name is TVuVqnJFuuDxN36bhEbgDQS7rNGA5dSJB7.json
+The 4th keystore file name is Ledger-TRvVXgqddDGYRMx3FWf2tpVxXQQXDZxJQe.json
+The 5th keystore file name is TYXFDtn86VPFKg4mkwMs45DKDcpAyqsada.json
+Please choose between 1 and 5
+5
+SwitchWallet  successful !!!
+```
+
+## reset wallet
+    > ResetWallet
+>Use the resetWallet command to delete all local wallet's Keystore files and mnemonic files, and guide you to re register or import the wallet through prompts
+
+Example:
+```console
+wallet> resetwallet
+User defined config file doesn't exists, use default config file in jar
+
+Warning: Dangerous operation!
+This operation will permanently delete the Wallet&Mnemonic files 
+Warning: The private key and mnemonic words will be permanently lost and cannot be recovered!
+Continue? (y/Y to proceed, c/C to cancel): 
+y
+
+Final confirmation:
+Please enter: 'DELETE' to confirm the delete operation:
+Confirm: (DELETE): DELETE
+resetWallet  successful !!!
+Now, you can RegisterWallet or ImportWallet again. Or import the wallet through other means.
+```
+
+## create account
+    > CreateAccount
+>This command can create a new account with an inactive address and burn a 1-trx handling fee for it
+
+Example:
+```console
+wallet> createaccount TDJ13zZzT3w91WMBm98gC3mwL7NbA6sQPA
+{
+	"raw_data":{
+		"contract":[
+			{
+				"parameter":{
+					"value":{
+						"owner_address":"TQLaB7L8o3ikjRVcN7tTjMZsRYPJ23XZbd",
+						"account_address":"TDJ13zZzT3w91WMBm98gC3mwL7NbA6sQPA"
+					},
+					"type_url":"type.googleapis.com/protocol.AccountCreateContract"
+				},
+				"type":"AccountCreateContract"
+			}
+		],
+		"ref_block_bytes":"91a4",
+		"ref_block_hash":"2bfcd3bb597f3d40",
+		"expiration":1745333676000,
+		"timestamp":1745333618318
+	},
+	"raw_data_hex":"0a0291a422082bfcd3bb597f3d4040e0cff9efe5325a6612640a32747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e4163636f756e74437265617465436f6e7472616374122e0a15419d9c2bb5ee381a4396dd49ce42292e756b2e5e4b12154124764e4674179d4578cfc4c833c1ac1a09f6ce56708e8df6efe532"
+}
+Before sign transaction hex string is 0a84010a0291a422082bfcd3bb597f3d4040e0cff9efe5325a6612640a32747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e4163636f756e74437265617465436f6e7472616374122e0a15419d9c2bb5ee381a4396dd49ce42292e756b2e5e4b12154124764e4674179d4578cfc4c833c1ac1a09f6ce56708e8df6efe532
+Please confirm and input your permission id, if input y/Y means default 0, other non-numeric characters will cancel transaction.
+y
+Please choose your key for sign.
+The 1th keystore file name is TJEEKTmaVTYSpJAxahtyuofnDSpe2seajB.json
+The 2th keystore file name is TX1L9xonuUo1AHsjUZ3QzH8wCRmKm56Xew.json
+The 3th keystore file name is TVuVqnJFuuDxN36bhEbgDQS7rNGA5dSJB7.json
+The 4th keystore file name is Ledger-TRvVXgqddDGYRMx3FWf2tpVxXQQXDZxJQe.json
+The 5th keystore file name is TYXFDtn86VPFKg4mkwMs45DKDcpAyqsada.json
+Please choose between 1 and 5
+1
+After sign transaction hex string is 0a84010a0291a422082bfcd3bb597f3d404083bd9cfae5325a6612640a32747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e4163636f756e74437265617465436f6e7472616374122e0a15419d9c2bb5ee381a4396dd49ce42292e756b2e5e4b12154124764e4674179d4578cfc4c833c1ac1a09f6ce56708e8df6efe5321241ce53add4f75fe1838aa7e0a4e2411b3bbfce1d2164d68dac18507ed87e22ae503f65592a1161640834b3c0cef43c28f20b2d335120cc78b6f745a82ea95e451100
+TxId is 26d6fcdfdc0018097ec4166eb140e19ebd597bea2212579d2f6d921b0ad6e56f
+CreateAccount  successful !!
 ```
 
 

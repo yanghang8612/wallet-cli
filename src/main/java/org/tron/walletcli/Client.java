@@ -1,27 +1,48 @@
 package org.tron.walletcli;
 
+import static org.tron.common.utils.Utils.blueBoldHighlight;
+import static org.tron.common.utils.Utils.failedHighlight;
+import static org.tron.common.utils.Utils.getLong;
+import static org.tron.common.utils.Utils.greenBoldHighlight;
+import static org.tron.common.utils.Utils.printBanner;
+import static org.tron.common.utils.Utils.successfulHighlight;
+import static org.tron.keystore.StringUtils.byte2Char;
+import static org.tron.keystore.StringUtils.char2Byte;
+import static org.tron.ledger.console.ConsoleColor.ANSI_RED;
+import static org.tron.ledger.console.ConsoleColor.ANSI_RESET;
 import static org.tron.protos.Protocol.Transaction.Contract.ContractType.TriggerSmartContract;
 
+import com.beust.jcommander.JCommander;
+import com.google.common.primitives.Longs;
+import com.google.protobuf.ByteString;
+import com.google.protobuf.InvalidProtocolBufferException;
+import io.netty.util.internal.StringUtil;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.math.BigInteger;
+import java.nio.file.Paths;
 import java.text.SimpleDateFormat;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Base64;
 import java.util.Base64.Decoder;
 import java.util.Base64.Encoder;
+import java.util.Collections;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import com.beust.jcommander.JCommander;
-import com.google.common.primitives.Longs;
-import com.google.protobuf.ByteString;
-import com.google.protobuf.InvalidProtocolBufferException;
-import io.netty.util.internal.StringUtil;
 import org.apache.commons.lang3.ArrayUtils;
 import org.bouncycastle.util.encoders.Hex;
+import org.hid4java.HidDevice;
 import org.jline.reader.Completer;
 import org.jline.reader.EndOfFileException;
 import org.jline.reader.LineReader;
@@ -29,7 +50,30 @@ import org.jline.reader.LineReaderBuilder;
 import org.jline.reader.impl.completer.StringsCompleter;
 import org.jline.terminal.Terminal;
 import org.jline.terminal.TerminalBuilder;
-import org.tron.api.GrpcAPI.*;
+import org.tron.api.GrpcAPI.AccountNetMessage;
+import org.tron.api.GrpcAPI.AccountResourceMessage;
+import org.tron.api.GrpcAPI.AddressPrKeyPairMessage;
+import org.tron.api.GrpcAPI.AssetIssueList;
+import org.tron.api.GrpcAPI.BlockExtention;
+import org.tron.api.GrpcAPI.BlockList;
+import org.tron.api.GrpcAPI.BlockListExtention;
+import org.tron.api.GrpcAPI.CanDelegatedMaxSizeResponseMessage;
+import org.tron.api.GrpcAPI.CanWithdrawUnfreezeAmountResponseMessage;
+import org.tron.api.GrpcAPI.DelegatedResourceList;
+import org.tron.api.GrpcAPI.ExchangeList;
+import org.tron.api.GrpcAPI.GetAvailableUnfreezeCountResponseMessage;
+import org.tron.api.GrpcAPI.Node;
+import org.tron.api.GrpcAPI.NodeList;
+import org.tron.api.GrpcAPI.Note;
+import org.tron.api.GrpcAPI.NumberMessage;
+import org.tron.api.GrpcAPI.PricesResponseMessage;
+import org.tron.api.GrpcAPI.ProposalList;
+import org.tron.api.GrpcAPI.TransactionApprovedList;
+import org.tron.api.GrpcAPI.TransactionInfoList;
+import org.tron.api.GrpcAPI.TransactionList;
+import org.tron.api.GrpcAPI.TransactionListExtention;
+import org.tron.api.GrpcAPI.TransactionSignWeight;
+import org.tron.api.GrpcAPI.WitnessList;
 import org.tron.common.crypto.Hash;
 import org.tron.common.crypto.Sha256Sm3Hash;
 import org.tron.common.crypto.SignInterface;
@@ -38,6 +82,7 @@ import org.tron.common.utils.AbiUtil;
 import org.tron.common.utils.ByteArray;
 import org.tron.common.utils.ByteUtil;
 import org.tron.common.utils.FastByteComparisons;
+import org.tron.common.utils.PathUtil;
 import org.tron.common.utils.Utils;
 import org.tron.common.zksnark.JLibrustzcash;
 import org.tron.common.zksnark.LibrustzcashParam;
@@ -57,21 +102,26 @@ import org.tron.core.zen.address.KeyIo;
 import org.tron.core.zen.address.PaymentAddress;
 import org.tron.core.zen.address.SpendingKey;
 import org.tron.keystore.StringUtils;
-import org.tron.protos.Protocol;
-import org.tron.protos.Protocol.MarketOrder;
-import org.tron.protos.Protocol.MarketOrderList;
-import org.tron.protos.Protocol.MarketOrderPairList;
-import org.tron.protos.Protocol.MarketPriceList;
-import org.tron.protos.contract.AssetIssueContractOuterClass.AssetIssueContract;
+import org.tron.ledger.TronLedgerGetAddress;
+import org.tron.ledger.listener.TransactionSignManager;
+import org.tron.ledger.wrapper.LedgerUserHelper;
+import org.tron.mnemonic.MnemonicUtils;
 import org.tron.protos.Protocol.Account;
 import org.tron.protos.Protocol.Block;
 import org.tron.protos.Protocol.ChainParameters;
 import org.tron.protos.Protocol.Exchange;
+import org.tron.protos.Protocol.MarketOrder;
+import org.tron.protos.Protocol.MarketOrderList;
+import org.tron.protos.Protocol.MarketOrderPairList;
+import org.tron.protos.Protocol.MarketPriceList;
 import org.tron.protos.Protocol.Proposal;
 import org.tron.protos.contract.SmartContractOuterClass;
 import org.tron.protos.contract.SmartContractOuterClass.SmartContract;
 import org.tron.protos.Protocol.Transaction;
 import org.tron.protos.Protocol.TransactionInfo;
+import org.tron.protos.contract.AssetIssueContractOuterClass.AssetIssueContract;
+import org.tron.protos.contract.Common.ResourceCode;
+import org.tron.protos.contract.SmartContractOuterClass.SmartContract;
 import org.tron.protos.contract.SmartContractOuterClass.SmartContractDataWrapper;
 import org.tron.walletserver.WalletApi;
 import org.tron.protos.contract.Common.ResourceCode;
@@ -90,9 +140,14 @@ public class Client {
       "BackupShieldedTRC20Wallet",
       "BackupWallet",
       "BackupWallet2Base64",
+      "ExportWalletMnemonic",
+      "ExportWalletKeystore",
+      "ImportWalletByKeystore",
       "BroadcastTransaction",
+      "CancelAllUnfreezeV2",
       "ChangePassword",
       "ClearContractABI",
+      "ClearWalletKeystore",
       "Create2",
       "CreateAccount",
       "CreateProposal",
@@ -120,6 +175,7 @@ public class Client {
       "GetAssetIssueByName",
       "GetAssetIssueListByName",
       "GetBalance",
+      "GetBandwidthPrices",
       "GetBlock",
       "GetBlockById",
       "GetBlockByIdOrNum",
@@ -137,6 +193,7 @@ public class Client {
       "GetAvailableUnfreezeCount",
       "GetCanWithdrawUnfreezeAmount",
       "GetDiversifier",
+      "GetEnergyPrices",
       "GetExchange",
       "GetExpandedSpendingKey",
       "GetIncomingViewingKey",
@@ -145,6 +202,7 @@ public class Client {
       "GetMarketOrderListByPair",
       "GetMarketPairList",
       "GetMarketPriceByPair",
+      "GetMemoFee",
       "GetNextMaintenanceTime",
       "GetNkFromNsk",
       "GetProposal",
@@ -165,6 +223,8 @@ public class Client {
       "ImportShieldedTRC20Wallet",
       // "ImportShieldedWallet",
       "ImportWallet",
+      "ImportWalletByMnemonic",
+      "ImportWalletByLedger",
       "ImportWalletByBase64",
       "ListAssetIssue",
       "ListAssetIssuePaginated",
@@ -181,8 +241,10 @@ public class Client {
       // "ListShieldedNote",
       "ListWitnesses",
       // "LoadShieldedWallet",
+      "Lock",
       "Login",
       "Logout",
+      "LoginAll",
       "Init",
       "LoadShieldedTRC20Wallet",
       // "LoadShieldedWallet",
@@ -190,8 +252,10 @@ public class Client {
       "MarketSellAsset",
       "ParticipateAssetIssue",
       "RegisterWallet",
+      "GenerateSubAccount",
       // "ResetShieldedNote",
       "ResetShieldedTRC20Note",
+      "ResetWallet",
       // "ScanAndMarkNotebyAddress",
       // "ScanNotebyIvk",
       // "ScanNotebyOvk",
@@ -206,6 +270,7 @@ public class Client {
       "SetShieldedTRC20ContractAddress",
       // "ShowShieldedAddressInfo",
       "ShowShieldedTRC20AddressInfo",
+      "SwitchWallet",
       "TransferAsset",
       "TriggerConstantContract contractAddress method args isHex",
       "TriggerContract contractAddress method args isHex fee_limit value",
@@ -213,6 +278,7 @@ public class Client {
       "UnfreezeAsset",
       "UnfreezeBalance",
       "UnfreezeBalanceV2",
+      "Unlock",
       "UpdateAccount",
       "UpdateAccountPermission",
       "UpdateAsset",
@@ -222,6 +288,7 @@ public class Client {
       "UpdateWitness",
       "VoteWitness",
       "WithdrawBalance",
+      "WithdrawExpireUnfreeze",
       "WithdrawExpireUnfreeze",
   };
 
@@ -234,9 +301,14 @@ public class Client {
       "BackupShieldedTRC20Wallet",
       "BackupWallet",
       "BackupWallet2Base64",
+      "ExportWalletMnemonic",
+      "ExportWalletKeystore",
+      "ImportWalletByKeystore",
       "BroadcastTransaction",
+      "CancelAllUnfreezeV2",
       "ChangePassword",
       "ClearContractABI",
+      "ClearWalletKeystore",
       "Create2",
       "CreateAccount",
       "CreateProposal",
@@ -265,6 +337,7 @@ public class Client {
       "GetAssetIssueByName",
       "GetAssetIssueListByName",
       "GetBalance",
+      "GetBandwidthPrices",
       "GetBlock",
       "GetBlockById",
       "GetBlockByIdOrNum",
@@ -282,6 +355,7 @@ public class Client {
       "GetAvailableUnfreezeCount",
       "GetCanWithdrawUnfreezeAmount",
       "GetDiversifier",
+      "GetEnergyPrices",
       "GetExchange",
       "GetExpandedSpendingKey",
       "GetIncomingViewingKey",
@@ -290,6 +364,7 @@ public class Client {
       "GetMarketOrderListByPair",
       "GetMarketPairList",
       "GetMarketPriceByPair",
+      "GetMemoFee",
       "GetNextMaintenanceTime",
       "GetNkFromNsk",
       "GetProposal",
@@ -311,6 +386,8 @@ public class Client {
       "ImportShieldedTRC20Wallet",
       // "ImportShieldedWallet",
       "ImportWallet",
+      "ImportWalletByMnemonic",
+      "ImportWalletByLedger",
       "ImportWalletByBase64",
       "ListAssetIssue",
       "ListAssetIssuePaginated",
@@ -326,7 +403,9 @@ public class Client {
       // "ListShieldedAddress",
       // "ListShieldedNote",
       "ListWitnesses",
+      "Lock",
       "Login",
+      "LoginAll",
       "Logout",
       "Init",
       "LoadShieldedTRC20Wallet",
@@ -335,8 +414,10 @@ public class Client {
       "MarketSellAsset",
       "ParticipateAssetIssue",
       "RegisterWallet",
+      "GenerateSubAccount",
       // "ResetShieldedNote",
       "ResetShieldedTRC20Note",
+      "ResetWallet",
       // "ScanAndMarkNotebyAddress",
       // "ScanNotebyIvk",
       // "ScanNotebyOvk",
@@ -351,6 +432,7 @@ public class Client {
       "SetShieldedTRC20ContractAddress",
       // "ShowShieldedAddressInfo",
       "ShowShieldedTRC20AddressInfo",
+      "SwitchWallet",
       "TransferAsset",
       "TriggerConstantContract",
       "TriggerContract",
@@ -358,6 +440,7 @@ public class Client {
       "UnfreezeAsset",
       "UnfreezeBalance",
       "UnfreezeBalanceV2",
+      "Unlock",
       "UpdateAccount",
       "UpdateAccountPermission",
       "UpdateAsset",
@@ -393,6 +476,113 @@ public class Client {
     return result;
   }
 
+  private List<String> inputMnemonicWords() {
+    try {
+      List<String> words = readWordsWithRetry();
+      if (words != null) {
+        return words;
+      } else {
+        System.out.println("\nMaximum retry attempts reached, program exiting.");
+      }
+    } catch (Exception e) {
+      System.out.println("An error occurred in the program." + e.getMessage());
+    }
+    return Collections.emptyList();
+  }
+
+  private static List<String> readWordsWithRetry() {
+    int REQUIRED_WORDS_12 = 12;
+    int REQUIRED_WORDS_24 = 24;
+    int MAX_RETRY = 2;
+
+    int retryCount = 0;
+    while (retryCount <= MAX_RETRY) {
+      try {
+        System.out.printf("%nPlease enter 12 or 24 words (separated by spaces) [Attempt %d/%d]:%n",
+            retryCount + 1, MAX_RETRY + 1);
+        String line = readLine();
+        if (line.isEmpty()) {
+          System.err.println("Error: Input cannot be empty.");
+          retryCount++;
+          continue;
+        }
+        String[] wordArray = line.split("\\s+");
+        if (wordArray.length != REQUIRED_WORDS_12 && wordArray.length != REQUIRED_WORDS_24) {
+          System.err.printf("Error: Expected 12 or 24 words, but %d words were entered.",
+              wordArray.length);
+          retryCount++;
+          continue;
+        }
+        List<String> validatedWords = validateWords(wordArray);
+        if (validatedWords != null) {
+          return validatedWords;
+        }
+        retryCount++;
+      } catch (Exception e) {
+        System.err.println("Error: " + e.getMessage());
+        retryCount++;
+      }
+    }
+    return null;
+  }
+
+  private static String readLine() {
+    StringBuilder input = new StringBuilder();
+    try {
+      int c;
+      boolean isFirstChar = true;
+      while ((c = System.in.read()) != -1) {
+        if (c == 13) { // CR (\r)
+          continue;
+        }
+        if (c == 10) { // LF (\n)
+          if (input.length() > 0) {
+            break;
+          }
+          continue;
+        }
+        if (isFirstChar && Character.isWhitespace(c)) {
+          continue;
+        }
+        isFirstChar = false;
+        input.append((char) c);
+      }
+      while (input.length() > 0 &&
+          Character.isWhitespace(input.charAt(input.length() - 1))) {
+        input.setLength(input.length() - 1);
+      }
+    } catch (IOException e) {
+      System.err.println(e.getMessage());
+    }
+    return input.toString();
+  }
+
+  private static List<String> validateWords(String[] words) {
+    int MIN_WORD_LENGTH = 1;
+    final int MAX_WORD_LENGTH = 20;
+    List<String> validatedWords = new ArrayList<>();
+    for (int i = 0; i < words.length; i++) {
+      String word = words[i];
+      if (word.length() < MIN_WORD_LENGTH || word.length() > MAX_WORD_LENGTH) {
+        System.err.printf("Error: The length of the %dth word '%s' is invalid (should be between %d and %d characters).",
+            i + 1, word, MIN_WORD_LENGTH, MAX_WORD_LENGTH);
+        return null;
+      }
+      if (!word.matches("[a-zA-Z]+")) {
+        System.err.printf("Error: The %dth word '%s' contains illegal characters (only letters are allowed).",
+            i + 1, word);
+        return null;
+      }
+      validatedWords.add(word.toLowerCase());
+    }
+    String mnemonic = String.join(" ", validatedWords);
+    if (!org.web3j.crypto.MnemonicUtils.validateMnemonic(mnemonic)) {
+      System.err.println("validate mnemonic failed");
+      return null;
+    }
+    return  validatedWords;
+  }
+
   private byte[] inputPrivateKey64() throws IOException {
     Decoder decoder = Base64.getDecoder();
     byte[] temp = new byte[128];
@@ -417,71 +607,188 @@ public class Client {
   }
 
   private void registerWallet() throws CipherException, IOException {
-    char[] password = Utils.inputPassword2Twice();
-    String fileName = walletApiWrapper.registerWallet(password);
+    char[] password = Utils.inputPassword2Twice(false);
+    int wordsNumber = MnemonicUtils.inputMnemonicWordsNumber();
+    if (!MnemonicUtils.inputMnemonicWordsNumberCheck(wordsNumber)) {
+      return ;
+    }
+    String fileName = walletApiWrapper.registerWallet(password, wordsNumber);
     StringUtils.clear(password);
 
     if (null == fileName) {
-      System.out.println("Register wallet failed !!");
+      System.out.println("Register wallet " + failedHighlight() + " !!");
       return;
     }
-    System.out.println("Register a wallet successful, keystore file name is " + fileName);
+
+    System.out.println("Register a wallet " + successfulHighlight() + ", keystore file : ."
+        + File.separator + "Wallet" + File.separator
+        + fileName);
+    System.out.println("(Note: If you delete an account, make sure to delete the wallet file and mnemonic file) ");
+  }
+
+  private void generateSubAccount() throws CipherException, IOException {
+    boolean ret = walletApiWrapper.generateSubAccount();
+    if (ret) {
+      System.out.println("generateSubAccount " + successfulHighlight() + ".");
+    } else {
+      System.out.println("generateSubAccount " + failedHighlight() + ".");
+    }
   }
 
   private void importWallet() throws CipherException, IOException {
-    char[] password = Utils.inputPassword2Twice();
+    System.out.println("(Note:This operation will overwrite the old keystore file and mnemonic file of the same address)");
+    System.out.println("Please make sure to back up the old keystore files in the Wallet/Mnemonic directory if it is still needed!");
+    char[] password = walletApiWrapper.isUnifiedExist()  ?
+        byte2Char(walletApiWrapper.getWallet().getUnifiedPassword()) : Utils.inputPassword2Twice(false);
     byte[] priKey = inputPrivateKey();
 
-    String fileName = walletApiWrapper.importWallet(password, priKey);
+    String fileName = walletApiWrapper.importWallet(password, priKey, null);
     StringUtils.clear(password);
     StringUtils.clear(priKey);
 
     if (null == fileName) {
-      System.out.println("Import wallet failed !!");
+      System.out.println("Import wallet " + failedHighlight() + " !!");
       return;
     }
-    System.out.println("Import a wallet successful, keystore file name is " + fileName);
+    System.out.println("Import a wallet " + successfulHighlight() + ", keystore file : ."
+        + File.separator + "Wallet" + File.separator
+        + fileName);
+  }
+
+  private void importWalletByMnemonic() throws IOException {
+    System.out.println("(Note:This operation will overwrite the old keystore file and mnemonic file of the same address)");
+    System.out.println("Please make sure to back up the old keystore files in the Wallet/Mnemonic directory if it is still needed!");
+    char[] password = walletApiWrapper.isUnifiedExist()  ?
+        byte2Char(walletApiWrapper.getWallet().getUnifiedPassword()) : Utils.inputPassword2Twice(false);
+    List<String> mnemonicWords = inputMnemonicWords();
+    boolean result = walletApiWrapper.importWalletByMnemonic(mnemonicWords, char2Byte(password));
+    if (result) {
+      System.out.println("importWalletByMnemonic " + successfulHighlight() + " !");
+    } else {
+      System.out.println("importWalletByMnemonic " + failedHighlight() + ".");
+    }
+    if (mnemonicWords != null && !mnemonicWords.isEmpty()) {
+      mnemonicWords.clear();
+    }
+    StringUtils.clear(password);
+  }
+
+  private void importWalletByLedger() throws IOException {
+    System.out.println(ANSI_RED + "(Note:This will pair Ledger to user your hardware wallet)" + ANSI_RESET);
+    // device is using in transaction sign
+    HidDevice signDevice = TransactionSignManager.getInstance().getHidDevice();
+    if (signDevice != null) {
+      System.out.println("Import wallet by Ledger " + failedHighlight() + " !! Please check your Ledger device");
+      return;
+    }
+    HidDevice device  = null;
+    char[] password = null;
+    try {
+      //get unused device
+      device  = TronLedgerGetAddress.getInstance().selectDevice();
+      if (device == null) {
+        LedgerUserHelper.showHidDeviceConnectionError();
+        System.out.println("No Ledger device found");
+        return ;
+      } else {
+        System.out.println("Ledger device found: " + device.getProduct());
+      }
+      password = walletApiWrapper.isUnifiedExist()  ?
+          byte2Char(walletApiWrapper.getWallet().getUnifiedPassword()) : Utils.inputPassword2Twice(false);
+      String fileName = walletApiWrapper.importWalletByLedger(password, device);
+      if (fileName == null || fileName.trim().isEmpty() ) {
+        System.out.println("Import wallet by Ledger end !!");
+        return;
+      }
+
+      System.out.println("Import a wallet by Ledger " + successfulHighlight() + ", keystore file : ."
+          + File.separator + "Wallet" + File.separator
+          + fileName);
+
+      System.out.println("You are now logged in, and you can perform operations using this account.");
+    }  catch (Exception e) {
+      System.out.println(e.getMessage());
+      System.out.println("Import wallet by Ledger " + failedHighlight());
+    } finally {
+      StringUtils.clear(password);
+      if (device != null) {
+        device.close();
+      }
+    }
   }
 
   private void importWalletByBase64() throws CipherException, IOException {
-    char[] password = Utils.inputPassword2Twice();
+    System.out.println("(Note:This operation will overwrite the old keystore file and mnemonic file of the same address)");
+    System.out.println("Please make sure to back up the old keystore files in the Wallet/Mnemonic directory if it is still needed!");
+    char[] password = walletApiWrapper.isUnifiedExist() ?
+        byte2Char(walletApiWrapper.getWallet().getUnifiedPassword()) : Utils.inputPassword2Twice(false);
     byte[] priKey = inputPrivateKey64();
 
-    String fileName = walletApiWrapper.importWallet(password, priKey);
+    String fileName = walletApiWrapper.importWallet(password, priKey, null);
     StringUtils.clear(password);
     StringUtils.clear(priKey);
 
     if (null == fileName) {
-      System.out.println("Import wallet failed !!");
+      System.out.println("Import wallet " + failedHighlight() + " !!");
       return;
     }
-    System.out.println("Import a wallet successful, keystore file name is " + fileName);
+    System.out.println("Import a wallet " + successfulHighlight() + ", keystore file : ."
+        + File.separator + "Wallet" + File.separator
+        + fileName);
   }
 
   private void changePassword() throws IOException, CipherException {
     System.out.println("Please input old password.");
     char[] oldPassword = Utils.inputPassword(false);
-    System.out.println("Please input new password.");
-    char[] newPassword = Utils.inputPassword2Twice();
+    char[] newPassword = Utils.inputPassword2Twice(true);
     if (walletApiWrapper.changePassword(oldPassword, newPassword)) {
-      System.out.println("ChangePassword successful !!");
+      System.out.println("ChangePassword " + successfulHighlight() + " !!");
     } else {
-      System.out.println("ChangePassword failed !!");
+      System.out.println("ChangePassword " + failedHighlight() + " !!");
     }
   }
 
   private void login() throws IOException, CipherException {
     boolean result = walletApiWrapper.login();
     if (result) {
-      System.out.println("Login successful !!!");
+      System.out.println("Login " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("Login failed !!!");
+      System.out.println("Login " + failedHighlight() + " !!!");
+    }
+  }
+
+  private void loginAll() throws IOException {
+    boolean result = walletApiWrapper.loginAll();
+    if (result) {
+      System.out.println("LoginAll " + successfulHighlight() + " !!!");
+    } else {
+      System.out.println("LoginAll " + failedHighlight() + " !!!");
+    }
+  }
+
+  private void switchWallet() {
+    boolean result = walletApiWrapper.switchWallet();
+    if (result) {
+      System.out.println("SwitchWallet " + successfulHighlight() + " !!!");
+    } else {
+      System.out.println("SwitchWallet " + failedHighlight() + " !!!");
+    }
+  }
+
+  private void resetWallet() {
+    boolean result = walletApiWrapper.resetWallet();
+    if (result) {
+      walletApiWrapper.logout();
+      System.out.println("resetWallet " + successfulHighlight() + " !!!");
+      System.out.println("Now, you can " + greenBoldHighlight("RegisterWallet") + " or " + greenBoldHighlight("ImportWallet") + " again. Or import the wallet through other means.");
+    } else {
+      System.out.println("resetWallet " + failedHighlight() + " !!!");
     }
   }
 
   private void logout() {
     walletApiWrapper.logout();
-    System.out.println("Logout successful !!!");
+    System.out.println("Logout " + successfulHighlight() + " !!!");
   }
 
   private void init(String[] parameters) {
@@ -515,16 +822,16 @@ public class Client {
   private void loadShieldedWallet() throws CipherException, IOException {
     boolean result = ShieldedWrapper.getInstance().loadShieldWallet();
     if (result) {
-      System.out.println("LoadShieldedWallet successful !!!");
+      System.out.println("LoadShieldedWallet " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("LoadShieldedWallet failed !!!");
+      System.out.println("LoadShieldedWallet " + failedHighlight() + " !!!");
     }
   }
 
   private void backupWallet() throws IOException, CipherException {
     byte[] priKey = walletApiWrapper.backupWallet();
     if (!ArrayUtils.isEmpty(priKey)) {
-      System.out.println("BackupWallet successful !!");
+      System.out.println("BackupWallet " + successfulHighlight() + " !!");
       for (int i = 0; i < priKey.length; i++) {
         StringUtils.printOneByte(priKey[i]);
       }
@@ -540,7 +847,7 @@ public class Client {
       Encoder encoder = Base64.getEncoder();
       byte[] priKey64 = encoder.encode(priKey);
       StringUtils.clear(priKey);
-      System.out.println("BackupWallet successful !!");
+      System.out.println("BackupWallet " + successfulHighlight() + " !!");
       for (int i = 0; i < priKey64.length; i++) {
         System.out.print((char) priKey64[i]);
       }
@@ -549,13 +856,133 @@ public class Client {
     }
   }
 
+  private void exportWalletMnemonic() throws IOException, CipherException {
+    byte[] mnemonic = walletApiWrapper.exportWalletMnemonic();
+    char[] mnemonicChars = bytesToChars(mnemonic);
+    if (!ArrayUtils.isEmpty(mnemonic)) {
+      System.out.println("exportWalletMnemonic " + successfulHighlight() + " !!");
+      outputMnemonicChars(mnemonicChars);
+      System.out.println("\n");
+    } else {
+      System.out.println("exportWalletMnemonic " + failedHighlight() + " !!");
+    }
+    StringUtils.clear(mnemonic);
+    clearChars(mnemonicChars);
+  }
+
+  private void exportWalletKeystore(String[] parameters) throws CipherException, IOException {
+    if (parameters.length < 2) {
+      String tempPath = PathUtil.getTempDirectoryPath();
+      System.out.println("Example usage: ExportWalletKeystore tronlink " + tempPath);
+      System.out.println("exportWalletKeystore " + failedHighlight() + ", parameters error !!");
+      return;
+    }
+
+    String channel = parameters[0];
+    if (!channel.equalsIgnoreCase("tronlink")) {
+      System.out.println("exportWalletKeystore " + failedHighlight() + ", channel error !!");
+      System.out.println("currrently only tronlink is supported!!");
+      return;
+    }
+    String exportDirPath = parameters[1];
+    String exportFullDirPath = PathUtil.toAbsolutePath(exportDirPath);
+    File exportFullDir = new File(exportFullDirPath);
+    if (!exportFullDir.exists()) {
+      System.out.println("exportWalletKeystore " + failedHighlight() + ", directory does not exist !!");
+      return;
+    }
+    if (!exportFullDir.isDirectory()) {
+      System.out.println("exportWalletKeystore " + failedHighlight() + ", param 2 is not a directory!!");
+      return;
+    }
+    if (!exportFullDir.canWrite()) {
+      System.out.println("exportWalletKeystore " + failedHighlight() + ", directory is not writable!!");
+      return;
+    }
+
+    String exportFilePath = walletApiWrapper.exportKeystore(channel, exportFullDir);
+    if (exportFilePath != null) {
+      System.out.println("exported keystore file : " + Paths.get(exportFullDirPath, exportFilePath));
+      System.out.println("exportWalletKeystore " + successfulHighlight() + " !!");
+    } else {
+      System.out.println("exportWalletKeystore " + failedHighlight() + " !!");
+    }
+  }
+
+  private void importWalletByKeystore(String[] parameters) throws IOException {
+    System.out.println("(Note:This operation will overwrite the old keystore file and mnemonic file of the same address)");
+    System.out.println("Please make sure to back up the old keystore files in the Wallet/Mnemonic directory if it is still needed!");
+
+    if (parameters.length < 2) {
+      System.out.println("Example usage: ImportWalletByKeystore tronlink tronlink-export-keystore.json");
+      System.out.println("importWalletByKeystore " + failedHighlight() + ", parameters error !!");
+      return;
+    }
+
+    String channel = parameters[0];
+    if (!channel.equalsIgnoreCase("tronlink")) {
+      System.out.println("importWalletByKeystore " + failedHighlight() + ", channel error !!");
+      return ;
+    }
+    String importPath = parameters[1];
+    String importFilePath = PathUtil.toAbsolutePath(importPath);
+    File importFile = new File(importFilePath);
+    if (!importFile.exists()) {
+      System.out.println("importWalletByKeystore " + failedHighlight() + ", keystore file to import not exists !!");
+      return ;
+    }
+    if (importFile.isDirectory()) {
+      System.out.println("Example usage: ImportWalletByKeystore tronlink tronlink-export-keystore.json");
+      System.out.println("importWalletByKeystore " + failedHighlight() + ", parameters 2 is a directory!!");
+      return ;
+    }
+
+    System.out.println("Please enter the password for the keystore file, enter it once.");
+    char[] keystorePassword = Utils.inputPasswordWithoutCheck();
+    byte[] keystorePasswdByte = char2Byte(keystorePassword);
+
+    try {
+      String fileName = walletApiWrapper.importWalletByKeystore(keystorePasswdByte, importFile);
+      if (fileName != null && !fileName.isEmpty()) {
+        System.out.println("fileName = " + fileName);
+        System.out.println("importWalletByKeystore " + successfulHighlight() + " !!");
+      } else {
+        System.out.println("importWalletByKeystore " + failedHighlight() + " !!");
+      }
+    } catch (Exception e) {
+      System.out.println("importWalletByKeystore " + failedHighlight() + " !!");
+    } finally {
+      StringUtils.clear(keystorePassword);
+      StringUtils.clear(keystorePasswdByte);
+    }
+  }
+
+  private char[] bytesToChars(byte[] bytes) {
+    char[] chars = new char[bytes.length];
+    for (int i = 0; i < bytes.length; i++) {
+      chars[i] = (char) (bytes[i] & 0xFF);
+    }
+    return chars;
+  }
+
+  private void outputMnemonicChars(char[] mnemonic) {
+    for (char c : mnemonic) {
+      System.out.print(c);
+    }
+    System.out.println();
+  }
+
+  private void clearChars(char[] mnemonic) {
+    Arrays.fill(mnemonic, '\0');
+  }
+
   private void getAddress() {
     String address = walletApiWrapper.getAddress();
     if (address != null) {
-      System.out.println("GetAddress successful !!");
+      System.out.println("GetAddress " + successfulHighlight() + " !!");
       System.out.println("address = " + address);
     } else {
-      System.out.println("Warning: GetAddress failed,  Please login first !!");
+      System.out.println("Warning: GetAddress " + failedHighlight() + ",  Please login first !!");
     }
   }
 
@@ -576,7 +1003,7 @@ public class Client {
     }
 
     if (account == null) {
-      System.out.println("GetBalance failed !!!!");
+      System.out.println("GetBalance " + failedHighlight() + " !!!!");
     } else {
       long balance = account.getBalance();
       System.out.println("Balance = " + balance);
@@ -597,7 +1024,7 @@ public class Client {
 
     Account account = WalletApi.queryAccount(addressBytes);
     if (account == null) {
-      System.out.println("GetAccount failed !!!!");
+      System.out.println("GetAccount " + failedHighlight() + " !!!!");
     } else {
       account = account.toBuilder().clearAssetV2().clearFreeAssetNetUsageV2().build();
       System.out.println(Utils.formatMessageString(account));
@@ -614,7 +1041,7 @@ public class Client {
 
     Account account = WalletApi.queryAccountById(accountId);
     if (account == null) {
-      System.out.println("GetAccountById failed !!!!");
+      System.out.println("GetAccountById " + failedHighlight() + " !!!!");
     } else {
       System.out.println(Utils.formatMessageString(account));
     }
@@ -642,9 +1069,9 @@ public class Client {
 
     boolean ret = walletApiWrapper.updateAccount(ownerAddress, accountNameBytes);
     if (ret) {
-      System.out.println("Update Account successful !!!!");
+      System.out.println("Update Account " + successfulHighlight() + " !!!!");
     } else {
-      System.out.println("Update Account failed !!!!");
+      System.out.println("Update Account " + failedHighlight() + " !!!!");
     }
   }
 
@@ -670,9 +1097,9 @@ public class Client {
 
     boolean ret = walletApiWrapper.setAccountId(ownerAddress, accountIdBytes);
     if (ret) {
-      System.out.println("Set AccountId successful !!!!");
+      System.out.println("Set AccountId " + successfulHighlight() + " !!!!");
     } else {
-      System.out.println("Set AccountId failed !!!!");
+      System.out.println("Set AccountId " + failedHighlight() + " !!!!");
     }
   }
 
@@ -706,9 +1133,9 @@ public class Client {
     boolean ret = walletApiWrapper
         .updateAsset(ownerAddress, descriptionBytes, urlBytes, newLimit, newPublicLimit);
     if (ret) {
-      System.out.println("Update Asset successful !!!!");
+      System.out.println("Update Asset " + successfulHighlight() + " !!!!");
     } else {
-      System.out.println("Update Asset failed !!!!");
+      System.out.println("Update Asset " + successfulHighlight() + " !!!!");
     }
   }
 
@@ -729,7 +1156,7 @@ public class Client {
       AssetIssueList assetIssueList = result.get();
       System.out.println(Utils.formatMessageString(assetIssueList));
     } else {
-      System.out.println("GetAssetIssueByAccount failed !!");
+      System.out.println("GetAssetIssueByAccount " + failedHighlight() + " !!");
     }
   }
 
@@ -747,7 +1174,7 @@ public class Client {
 
     AccountNetMessage result = WalletApi.getAccountNet(addressBytes);
     if (result == null) {
-      System.out.println("GetAccountNet failed !!");
+      System.out.println("GetAccountNet " + failedHighlight() + " !!");
     } else {
       System.out.println(Utils.formatMessageString(result));
     }
@@ -767,7 +1194,7 @@ public class Client {
 
     AccountResourceMessage result = WalletApi.getAccountResource(addressBytes);
     if (result == null) {
-      System.out.println("getAccountResource failed !!");
+      System.out.println("getAccountResource " + failedHighlight() + " !!");
     } else {
       System.out.println(Utils.formatMessageString(result));
     }
@@ -788,7 +1215,7 @@ public class Client {
     if (assetIssueContract != null) {
       System.out.println(Utils.formatMessageString(assetIssueContract));
     } else {
-      System.out.println("getAssetIssueByName failed !!");
+      System.out.println("getAssetIssueByName " + failedHighlight() + " !!");
     }
   }
 
@@ -805,7 +1232,7 @@ public class Client {
       AssetIssueList assetIssueList = result.get();
       System.out.println(Utils.formatMessageString(assetIssueList));
     } else {
-      System.out.println("getAssetIssueListByName failed !!");
+      System.out.println("getAssetIssueListByName " + failedHighlight() + " !!");
     }
   }
 
@@ -821,7 +1248,7 @@ public class Client {
     if (assetIssueContract != null) {
       System.out.println(Utils.formatMessageString(assetIssueContract));
     } else {
-      System.out.println("getAssetIssueById failed !!");
+      System.out.println("getAssetIssueById " + failedHighlight() + " !!");
     }
   }
 
@@ -854,9 +1281,9 @@ public class Client {
 
     boolean result = walletApiWrapper.sendCoin(ownerAddress, toAddress, amount);
     if (result) {
-      System.out.println("Send " + amount + " Sun to " + base58ToAddress + " successful !!");
+      System.out.println("Send " + amount + " Sun to " + base58ToAddress + " " + successfulHighlight() + " !!");
     } else {
-      System.out.println("Send " + amount + " Sun to " + base58ToAddress + " failed !!");
+      System.out.println("Send " + amount + " Sun to " + base58ToAddress + " " + failedHighlight() + " !!");
     }
   }
 
@@ -886,13 +1313,13 @@ public class Client {
     }
     String assertName = parameters[index++];
     String amountStr = parameters[index++];
-    long amount = new Long(amountStr);
+    long amount = Long.parseLong(amountStr);
 
     boolean result = walletApiWrapper.transferAsset(ownerAddress, toAddress, assertName, amount);
     if (result) {
-      System.out.println("TransferAsset " + amount + " to " + base58Address + " successful !!");
+      System.out.println("TransferAsset " + amount + " to " + base58Address + " " + successfulHighlight() + " !!");
     } else {
-      System.out.println("TransferAsset " + amount + " to " + base58Address + " failed !!");
+      System.out.println("TransferAsset " + amount + " to " + base58Address + " " + failedHighlight() + " !!");
     }
   }
 
@@ -929,10 +1356,10 @@ public class Client {
         .participateAssetIssue(ownerAddress, toAddress, assertName, amount);
     if (result) {
       System.out.println("ParticipateAssetIssue " + assertName + " " + amount + " from " + base58Address
-              + " successful !!");
+              + " " + successfulHighlight() + " !!");
     } else {
       System.out.println("ParticipateAssetIssue " + assertName + " " + amount + " from " + base58Address
-              + " failed !!");
+              + " " + failedHighlight() + " !!");
     }
   }
 
@@ -985,7 +1412,7 @@ public class Client {
     if (startDate == null || endDate == null) {
       System.out
           .println("The StartDate and EndDate format should look like 2018-03-01 2018-03-21 .");
-      System.out.println("AssetIssue " + name + " failed !!");
+      System.out.println("AssetIssue " + name + " " + failedHighlight() + " !!");
       return;
     }
     long startTime = startDate.getTime();
@@ -997,9 +1424,9 @@ public class Client {
         trxNum, icoNum, precision, startTime, endTime, 0,
         description, url, freeAssetNetLimit, publicFreeNetLimit, frozenSupply);
     if (result) {
-      System.out.println("AssetIssue " + name + " successful !!");
+      System.out.println("AssetIssue " + name + " " + successfulHighlight() + " !!");
     } else {
-      System.out.println("AssetIssue " + name + " failed !!");
+      System.out.println("AssetIssue " + name + " " + failedHighlight() + " !!");
     }
   }
 
@@ -1029,9 +1456,9 @@ public class Client {
 
     boolean result = walletApiWrapper.createAccount(ownerAddress, address);
     if (result) {
-      System.out.println("CreateAccount successful !!");
+      System.out.println("CreateAccount " + successfulHighlight() + " !!");
     } else {
-      System.out.println("CreateAccount failed !!");
+      System.out.println("CreateAccount " + failedHighlight() + " !!");
     }
   }
 
@@ -1057,9 +1484,9 @@ public class Client {
 
     boolean result = walletApiWrapper.createWitness(ownerAddress, url);
     if (result) {
-      System.out.println("CreateWitness successful !!");
+      System.out.println("CreateWitness " + successfulHighlight() + " !!");
     } else {
-      System.out.println("CreateWitness failed !!");
+      System.out.println("CreateWitness " + failedHighlight() + " !!");
     }
   }
 
@@ -1084,9 +1511,9 @@ public class Client {
 
     boolean result = walletApiWrapper.updateWitness(ownerAddress, url);
     if (result) {
-      System.out.println("updateWitness successful !!");
+      System.out.println("updateWitness " + successfulHighlight() + " !!");
     } else {
-      System.out.println("updateWitness failed !!");
+      System.out.println("updateWitness " + failedHighlight() + " !!");
     }
   }
 
@@ -1096,7 +1523,7 @@ public class Client {
       WitnessList witnessList = result.get();
       System.out.println(Utils.formatMessageString(witnessList));
     } else {
-      System.out.println("List witnesses failed !!");
+      System.out.println("List witnesses " + failedHighlight() + " !!");
     }
   }
 
@@ -1106,7 +1533,7 @@ public class Client {
       AssetIssueList assetIssueList = result.get();
       System.out.println(Utils.formatMessageString(assetIssueList));
     } else {
-      System.out.println("GetAssetIssueList failed !!");
+      System.out.println("GetAssetIssueList " + failedHighlight() + " !!");
     }
   }
 
@@ -1123,7 +1550,7 @@ public class Client {
       AssetIssueList assetIssueList = result.get();
       System.out.println(Utils.formatMessageString(assetIssueList));
     } else {
-      System.out.println("GetAssetIssueListPaginated failed !!!");
+      System.out.println("GetAssetIssueListPaginated " + failedHighlight() + " !!!");
     }
   }
 
@@ -1140,7 +1567,7 @@ public class Client {
       ProposalList proposalList = result.get();
       System.out.println(Utils.formatMessageString(proposalList));
     } else {
-      System.out.println("ListProposalsPaginated failed !!!");
+      System.out.println("ListProposalsPaginated " + failedHighlight() + " !!!");
     }
   }
 
@@ -1158,7 +1585,7 @@ public class Client {
       ExchangeList exchangeList = result.get();
       System.out.println(Utils.formatMessageString(exchangeList));
     } else {
-      System.out.println("ListExchangesPaginated failed !!!");
+      System.out.println("ListExchangesPaginated " + failedHighlight() + " !!!");
     }
   }
 
@@ -1173,7 +1600,7 @@ public class Client {
         System.out.println("Port::" + node.getAddress().getPort());
       }
     } else {
-      System.out.println("GetAssetIssueList " + " failed !!!");
+      System.out.println("GetAssetIssueList " + failedHighlight() + " !!!");
     }
   }
 
@@ -1274,9 +1701,9 @@ public class Client {
 
     boolean result = walletApiWrapper.voteWitness(ownerAddress, witness);
     if (result) {
-      System.out.println("VoteWitness successful !!!");
+      System.out.println("VoteWitness " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("VoteWitness failed !!!");
+      System.out.println("VoteWitness " + failedHighlight() + " !!!");
     }
   }
 
@@ -1327,9 +1754,9 @@ public class Client {
     boolean result = walletApiWrapper.freezeBalance(ownerAddress, frozen_balance,
         frozen_duration, resourceCode, receiverAddress);
     if (result) {
-      System.out.println("FreezeBalance successful !!!");
+      System.out.println("FreezeBalance " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("FreezeBalance failed !!!");
+      System.out.println("FreezeBalance " + failedHighlight() + " !!!");
     }
   }
 
@@ -1366,9 +1793,9 @@ public class Client {
     boolean result = walletApiWrapper.freezeBalanceV2(ownerAddress, frozen_balance
             , resourceCode);
     if (result) {
-      System.out.println("freezeBalanceV2 successful !!!");
+      System.out.println("freezeBalanceV2 " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("freezeBalanceV2 failed !!!");
+      System.out.println("freezeBalanceV2 " + failedHighlight() + " !!!");
     }
   }
 
@@ -1404,9 +1831,9 @@ public class Client {
 
     boolean result = walletApiWrapper.unfreezeBalance(ownerAddress, resourceCode, receiverAddress);
     if (result) {
-      System.out.println("UnfreezeBalance successful !!!");
+      System.out.println("UnfreezeBalance " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("UnfreezeBalance failed !!!");
+      System.out.println("UnfreezeBalance " + failedHighlight() + " !!!");
     }
   }
 
@@ -1441,9 +1868,9 @@ public class Client {
 
     boolean result = walletApiWrapper.unfreezeBalanceV2(ownerAddress, unfreezeBalance, resourceCode);
     if (result) {
-      System.out.println("unfreezeBalanceV2 successful !!!");
+      System.out.println("unfreezeBalanceV2 " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("unfreezeBalanceV2 failed !!!");
+      System.out.println("unfreezeBalanceV2 " + failedHighlight() + " !!!");
     }
   }
 
@@ -1468,38 +1895,40 @@ public class Client {
 
     boolean result = walletApiWrapper.withdrawExpireUnfreeze(ownerAddress);
     if (result) {
-      System.out.println("withdrawExpireUnfreeze successful !!!");
+      System.out.println("withdrawExpireUnfreeze " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("withdrawExpireUnfreeze failed !!!");
+      System.out.println("withdrawExpireUnfreeze " + failedHighlight() + " !!!");
     }
   }
 
   private void delegateResource(String[] parameters)
           throws IOException, CipherException, CancelException {
-    if (parameters == null || !(parameters.length == 3 || parameters.length == 4 || parameters.length == 5)) {
+    if (parameters == null || !(parameters.length == 3 || parameters.length == 4 || parameters.length == 5 || parameters.length == 6)) {
       System.out.println("Use delegateResource command with below syntax: ");
       System.out.println(
-              "delegateResource [OwnerAddress] balance ResourceCode(0 BANDWIDTH,1 ENERGY), ReceiverAddress [lock]");
+              "delegateResource [OwnerAddress] balance ResourceCode(0 BANDWIDTH,1 ENERGY), "
+                  + "ReceiverAddress [lock] [lockPeriod]");
       return;
     }
 
     int index = 0;
     byte[] ownerAddress = null;
-    long balance = 0;
-    int resourceCode = 0;
-    byte[] receiverAddress = null;
+    long balance;
+    int resourceCode;
+    byte[] receiverAddress;
     boolean lock = false;
+    long lockPeriod = 0;
 
     if (parameters.length == 3) {
       balance = Long.parseLong(parameters[index++]);
       resourceCode = Integer.parseInt(parameters[index++]);
-      receiverAddress = getAddressBytes(parameters[index++]);
+      receiverAddress = getAddressBytes(parameters[index]);
       if (receiverAddress == null) {
         System.out.println(
                 "delegateResource receiverAddress is invalid");
         return;
       }
-    } else if (parameters.length == 4 || parameters.length == 5) {
+    } else {
       ownerAddress = getAddressBytes(parameters[index]);
       if (ownerAddress != null) {
         index ++;
@@ -1513,18 +1942,21 @@ public class Client {
         return;
       }
 
-      if (parameters.length == 5 ||
-          (ownerAddress == null && parameters.length == 4)) {
+      if ((ownerAddress != null && parameters.length == 5) || (ownerAddress == null && parameters.length == 4)) {
         lock = Boolean.parseBoolean(parameters[index++]);
+      }
+      if (parameters.length == 6 || (ownerAddress == null && parameters.length == 5)) {
+        lock = Boolean.parseBoolean(parameters[index++]);
+        lockPeriod = Long.parseLong(parameters[index]);
       }
     }
 
     boolean result = walletApiWrapper.delegateresource(
-        ownerAddress, balance, resourceCode, receiverAddress, lock);
+        ownerAddress, balance, resourceCode, receiverAddress, lock, lockPeriod);
     if (result) {
-      System.out.println("delegateResource successful !!!");
+      System.out.println("delegateResource " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("delegateResource failed !!!");
+      System.out.println("delegateResource " + failedHighlight() + " !!!");
     }
   }
 
@@ -1570,10 +2002,55 @@ public class Client {
     }
     boolean result = walletApiWrapper.undelegateresource(ownerAddress, balance, resourceCode, receiverAddress);
     if (result) {
-      System.out.println("unDelegateResource successful !!!");
+      System.out.println("unDelegateResource " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("unDelegateResource failed !!!");
+      System.out.println("unDelegateResource " + failedHighlight() + " !!!");
     }
+  }
+
+  private void cancelAllUnfreezeV2(String[] parameters)
+      throws IOException, CipherException, CancelException {
+    if (parameters.length > 0) {
+      System.out.println("Use CancelAllUnfreezeV2 command with below syntax: ");
+      System.out.println("CancelAllUnfreezeV2");
+      return;
+    }
+    boolean result = walletApiWrapper.cancelAllUnfreezeV2();
+    if (result) {
+      System.out.println("cancelAllUnfreezeV2 " + successfulHighlight() + " !!!");
+    } else {
+      System.out.println("cancelAllUnfreezeV2 " + failedHighlight() + " !!!");
+    }
+  }
+
+  private void getBandwidthPrices(String[] parameters) {
+    if (parameters.length > 0) {
+      System.out.println("Use GetBandwidthPrices command with below syntax: ");
+      System.out.println("GetBandwidthPrices");
+      return;
+    }
+    PricesResponseMessage result = walletApiWrapper.getBandwidthPrices();
+    System.out.println("The BandwidthPrices is " + result.getPrices());
+  }
+
+  private void getEnergyPrices(String[] parameters) {
+    if (parameters.length > 0) {
+      System.out.println("Use GetEnergyPrices command with below syntax: ");
+      System.out.println("GetEnergyPrices");
+      return;
+    }
+    PricesResponseMessage result = walletApiWrapper.getEnergyPrices();
+    System.out.println("The EnergyPrices is "+ result.getPrices());
+  }
+
+  private void getMemoFee(String[] parameters) {
+    if (parameters.length > 0) {
+      System.out.println("Use GetMemoFee command with below syntax: ");
+      System.out.println("GetMemoFee");
+      return;
+    }
+    PricesResponseMessage result = walletApiWrapper.getMemoFee();
+    System.out.println("The MemoFee is " + result.getPrices());
   }
 
   private void unfreezeAsset(String[] parameters) throws IOException,
@@ -1592,9 +2069,9 @@ public class Client {
 
     boolean result = walletApiWrapper.unfreezeAsset(ownerAddress);
     if (result) {
-      System.out.println("UnfreezeAsset successful !!!");
+      System.out.println("UnfreezeAsset " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("UnfreezeAsset failed !!!");
+      System.out.println("UnfreezeAsset " + failedHighlight() + " !!!");
     }
   }
 
@@ -1624,9 +2101,9 @@ public class Client {
     }
     boolean result = walletApiWrapper.createProposal(ownerAddress, parametersMap);
     if (result) {
-      System.out.println("CreateProposal successful !!");
+      System.out.println("CreateProposal " + successfulHighlight() + " !!");
     } else {
-      System.out.println("CreateProposal failed !!");
+      System.out.println("CreateProposal " + failedHighlight() + " !!");
     }
   }
 
@@ -1652,9 +2129,9 @@ public class Client {
     boolean is_add_approval = Boolean.valueOf(parameters[index++]);
     boolean result = walletApiWrapper.approveProposal(ownerAddress, id, is_add_approval);
     if (result) {
-      System.out.println("ApproveProposal successful !!!");
+      System.out.println("ApproveProposal " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("ApproveProposal failed !!!");
+      System.out.println("ApproveProposal " + failedHighlight() + " !!!");
     }
   }
 
@@ -1679,9 +2156,9 @@ public class Client {
     long id = Long.valueOf(parameters[index++]);
     boolean result = walletApiWrapper.deleteProposal(ownerAddress, id);
     if (result) {
-      System.out.println("DeleteProposal successful !!!");
+      System.out.println("DeleteProposal " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("DeleteProposal failed !!!");
+      System.out.println("DeleteProposal " + failedHighlight() + " !!!");
     }
   }
 
@@ -1691,7 +2168,7 @@ public class Client {
       ProposalList proposalList = result.get();
       System.out.println(Utils.formatMessageString(proposalList));
     } else {
-      System.out.println("List witnesses failed !!!");
+      System.out.println("List witnesses " + failedHighlight() + " !!!");
     }
   }
 
@@ -1708,7 +2185,7 @@ public class Client {
       Proposal proposal = result.get();
       System.out.println(Utils.formatMessageString(proposal));
     } else {
-      System.out.println("GetProposal failed !!!");
+      System.out.println("GetProposal " + failedHighlight() + " !!!");
     }
   }
 
@@ -1726,7 +2203,7 @@ public class Client {
       DelegatedResourceList delegatedResourceList = result.get();
       System.out.println(Utils.formatMessageString(delegatedResourceList));
     } else {
-      System.out.println("GetDelegatedResource failed !!!");
+      System.out.println("GetDelegatedResource " + failedHighlight() + " !!!");
     }
   }
 
@@ -1742,7 +2219,7 @@ public class Client {
       Protocol.DelegatedResourceAccountIndex delegatedResourceAccountIndex = result.get();
       System.out.println(Utils.formatMessageString(delegatedResourceAccountIndex));
     } else {
-      System.out.println("GetDelegatedResourceAccountIndex failed !!!");
+      System.out.println("GetDelegatedResourceAccountIndex " + failedHighlight() + " !!!");
     }
   }
 
@@ -1759,7 +2236,7 @@ public class Client {
       DelegatedResourceList delegatedResourceList = result.get();
       System.out.println(Utils.formatMessageString(delegatedResourceList));
     } else {
-      System.out.println("GetDelegatedResourceV2 failed !!!");
+      System.out.println("GetDelegatedResourceV2 " + failedHighlight() + " !!!");
     }
   }
 
@@ -1775,7 +2252,7 @@ public class Client {
       Protocol.DelegatedResourceAccountIndex delegatedResourceAccountIndex = result.get();
       System.out.println(Utils.formatMessageString(delegatedResourceAccountIndex));
     } else {
-      System.out.println("GetDelegatedResourceAccountIndexV2 failed !!!");
+      System.out.println("GetDelegatedResourceAccountIndexV2 " + failedHighlight() + " !!!");
     }
   }
 
@@ -1835,7 +2312,7 @@ public class Client {
       CanWithdrawUnfreezeAmountResponseMessage canWithdrawUnfreezeAmountResponseMessage = result.get();
       System.out.println(Utils.formatMessageString(canWithdrawUnfreezeAmountResponseMessage));
     } else {
-      System.out.println("GetCanWithdrawUnfreezeAmount failed !!!");
+      System.out.println("GetCanWithdrawUnfreezeAmount " + failedHighlight() + " !!!");
     }
   }
 
@@ -1895,7 +2372,7 @@ public class Client {
       CanDelegatedMaxSizeResponseMessage canDelegatedMaxSizeResponseMessage = result.get();
       System.out.println(Utils.formatMessageString(canDelegatedMaxSizeResponseMessage));
     } else {
-      System.out.println("GetCanDelegatedMaxSize failed !!!");
+      System.out.println("GetCanDelegatedMaxSize " + failedHighlight() + " !!!");
     }
   }
 
@@ -1930,7 +2407,7 @@ public class Client {
       GetAvailableUnfreezeCountResponseMessage getAvailableUnfreezeCountResponseMessage = result.get();
       System.out.println(Utils.formatMessageString(getAvailableUnfreezeCountResponseMessage));
     } else {
-      System.out.println("GetAvailableUnfreezeCount failed !!!");
+      System.out.println("GetAvailableUnfreezeCount " + failedHighlight() + " !!!");
     }
   }
 
@@ -1960,9 +2437,9 @@ public class Client {
     boolean result = walletApiWrapper.exchangeCreate(ownerAddress, firstTokenId, firstTokenBalance,
         secondTokenId, secondTokenBalance);
     if (result) {
-      System.out.println("ExchangeCreate successful !!!");
+      System.out.println("ExchangeCreate " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("ExchangeCreate failed !!!");
+      System.out.println("ExchangeCreate " + failedHighlight() + " !!!");
     }
   }
 
@@ -1989,9 +2466,9 @@ public class Client {
     long quant = Long.valueOf(parameters[index++]);
     boolean result = walletApiWrapper.exchangeInject(ownerAddress, exchangeId, tokenId, quant);
     if (result) {
-      System.out.println("ExchangeInject successful !!!");
+      System.out.println("ExchangeInject " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("ExchangeInject failed !!!");
+      System.out.println("ExchangeInject " + failedHighlight() + " !!!");
     }
   }
 
@@ -2018,9 +2495,9 @@ public class Client {
     long quant = Long.valueOf(parameters[index++]);
     boolean result = walletApiWrapper.exchangeWithdraw(ownerAddress, exchangeId, tokenId, quant);
     if (result) {
-      System.out.println("ExchangeWithdraw successful !!!");
+      System.out.println("ExchangeWithdraw " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("ExchangeWithdraw failed !!!");
+      System.out.println("ExchangeWithdraw " + failedHighlight() + " !!!");
     }
   }
 
@@ -2050,9 +2527,9 @@ public class Client {
     boolean result = walletApiWrapper
         .exchangeTransaction(ownerAddress, exchangeId, tokenId, quant, expected);
     if (result) {
-      System.out.println("ExchangeTransaction successful !!!");
+      System.out.println("ExchangeTransaction " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("ExchangeTransaction failed !!!");
+      System.out.println("ExchangeTransaction " + failedHighlight() + " !!!");
     }
   }
 
@@ -2062,7 +2539,7 @@ public class Client {
       ExchangeList exchangeList = result.get();
       System.out.println(Utils.formatMessageString(exchangeList));
     } else {
-      System.out.println("ListExchanges failed !!!");
+      System.out.println("ListExchanges " + failedHighlight() + " !!!");
     }
   }
 
@@ -2079,7 +2556,7 @@ public class Client {
       Exchange exchange = result.get();
       System.out.println(Utils.formatMessageString(exchange));
     } else {
-      System.out.println("GetExchange failed !!!");
+      System.out.println("GetExchange " + failedHighlight() + " !!!");
     }
   }
 
@@ -2098,9 +2575,9 @@ public class Client {
 
     boolean result = walletApiWrapper.withdrawBalance(ownerAddress);
     if (result) {
-      System.out.println("WithdrawBalance successful !!!");
+      System.out.println("WithdrawBalance " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("WithdrawBalance failed !!!");
+      System.out.println("WithdrawBalance " + failedHighlight() + " !!!");
     }
   }
 
@@ -2129,7 +2606,7 @@ public class Client {
       Transaction transaction = result.get();
       System.out.println(Utils.printTransaction(transaction));
     } else {
-      System.out.println("GetTransactionById failed !!");
+      System.out.println("GetTransactionById " + failedHighlight() + " !!");
     }
   }
 
@@ -2185,7 +2662,7 @@ public class Client {
 
       });
     } else {
-      System.out.println("GetTransactionInfoById failed !!!");
+      System.out.println("GetTransactionInfoById " + failedHighlight() + " !!!");
     }
   }
 
@@ -2214,7 +2691,7 @@ public class Client {
         }
         System.out.println(Utils.printTransactionList(transactionList));
       } else {
-        System.out.println("GetTransactionsFromThis failed !!!");
+        System.out.println("GetTransactionsFromThis " + failedHighlight() + " !!!");
       }
     } else {
       Optional<TransactionList> result = WalletApi
@@ -2227,7 +2704,7 @@ public class Client {
         }
         System.out.println(Utils.printTransactionList(transactionList));
       } else {
-        System.out.println("GetTransactionsFromThis failed !!!");
+        System.out.println("GetTransactionsFromThis " + failedHighlight() + " !!!");
       }
     }
   }
@@ -2257,7 +2734,7 @@ public class Client {
         }
         System.out.println(Utils.printTransactionList(transactionList));
       } else {
-        System.out.println("getTransactionsToThis failed !!!");
+        System.out.println("getTransactionsToThis " + failedHighlight() + " !!!");
       }
     } else {
       Optional<TransactionList> result = WalletApi
@@ -2270,7 +2747,7 @@ public class Client {
         }
         System.out.println(Utils.printTransactionList(transactionList));
       } else {
-        System.out.println("getTransactionsToThis failed !!!");
+        System.out.println("getTransactionsToThis " + failedHighlight() + " !!!");
       }
     }
   }
@@ -2304,7 +2781,7 @@ public class Client {
       Block block = result.get();
       System.out.println(Utils.printBlock(block));
     } else {
-      System.out.println("GetBlockById failed !!");
+      System.out.println("GetBlockById " + failedHighlight() + " !!");
     }
   }
 
@@ -2327,7 +2804,7 @@ public class Client {
         BlockListExtention blockList = result.get();
         System.out.println(Utils.printBlockList(blockList));
       } else {
-        System.out.println("GetBlockByLimitNext failed !!");
+        System.out.println("GetBlockByLimitNext " + failedHighlight() + " !!");
       }
     } else {
       Optional<BlockList> result = WalletApi.getBlockByLimitNext(start, end);
@@ -2335,7 +2812,7 @@ public class Client {
         BlockList blockList = result.get();
         System.out.println(Utils.printBlockList(blockList));
       } else {
-        System.out.println("GetBlockByLimitNext failed !!");
+        System.out.println("GetBlockByLimitNext " + failedHighlight() + " !!");
       }
     }
   }
@@ -2348,7 +2825,7 @@ public class Client {
     } else {
       num = Long.parseLong(parameters[0]);
     }
-    if (WalletApi.getRpcVersion() == 2) {
+    if (WalletApi.getRpcVersion() == 2 || WalletApi.getRpcVersion() == 3) {
       Optional<BlockListExtention> result = WalletApi.getBlockByLatestNum2(num);
       if (result.isPresent()) {
         BlockListExtention blockList = result.get();
@@ -2358,7 +2835,7 @@ public class Client {
         }
         System.out.println(Utils.printBlockList(blockList));
       } else {
-        System.out.println("GetBlockByLimitNext failed !!");
+        System.out.println("GetBlockByLimitNext " + failedHighlight() + " !!");
       }
     } else {
       Optional<BlockList> result = WalletApi.getBlockByLatestNum(num);
@@ -2370,7 +2847,7 @@ public class Client {
         }
         System.out.println(Utils.printBlockList(blockList));
       } else {
-        System.out.println("GetBlockByLimitNext failed !!");
+        System.out.println("GetBlockByLimitNext " + failedHighlight() + " !!");
       }
     }
   }
@@ -2407,9 +2884,9 @@ public class Client {
     boolean result = walletApiWrapper
         .updateSetting(ownerAddress, contractAddress, consumeUserResourcePercent);
     if (result) {
-      System.out.println("UpdateSetting successful !!!");
+      System.out.println("UpdateSetting " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("UpdateSetting failed !!!");
+      System.out.println("UpdateSetting " + failedHighlight() + " !!!");
     }
   }
 
@@ -2445,9 +2922,9 @@ public class Client {
     boolean result = walletApiWrapper
         .updateEnergyLimit(ownerAddress, contractAddress, originEnergyLimit);
     if (result) {
-      System.out.println("UpdateSetting for origin_energy_limit successful !!!");
+      System.out.println("UpdateSetting for origin_energy_limit " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("UpdateSetting for origin_energy_limit failed !!!");
+      System.out.println("UpdateSetting for origin_energy_limit " + failedHighlight() + " !!!");
     }
   }
 
@@ -2476,9 +2953,17 @@ public class Client {
 
     boolean result = walletApiWrapper.clearContractABI(ownerAddress, contractAddress);
     if (result) {
-      System.out.println("ClearContractABI successful !!!");
+      System.out.println("ClearContractABI " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("ClearContractABI failed !!!");
+      System.out.println("ClearContractABI " + failedHighlight() + " !!!");
+    }
+  }
+
+  private void clearWalletKeystoreIfExists() {
+    if (walletApiWrapper.clearWalletKeystore()) {
+      System.out.println("ClearWalletKeystore " + successfulHighlight() + " !!!");
+    } else {
+      System.out.println("ClearWalletKeystore " + failedHighlight() + " !!!");
     }
   }
 
@@ -2506,9 +2991,9 @@ public class Client {
 
     boolean result = walletApiWrapper.updateBrokerage(ownerAddress, brokerage);
     if (result) {
-      System.out.println("UpdateBrokerage successful !!!");
+      System.out.println("UpdateBrokerage " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("UpdateBrokerage failed !!!");
+      System.out.println("UpdateBrokerage " + failedHighlight() + " !!!");
     }
   }
 
@@ -2556,7 +3041,7 @@ public class Client {
     }
 
     long blockNum = Long.parseLong(parameters[0]);
-    Optional<TransactionInfoList> result = walletApiWrapper.getTransactionInfoByBlockNum(blockNum);
+    Optional<TransactionInfoList> result = WalletApiWrapper.getTransactionInfoByBlockNum(blockNum);
 
     if (result.isPresent()) {
       TransactionInfoList transactionInfoList = result.get();
@@ -2566,7 +3051,7 @@ public class Client {
         System.out.println(Utils.printTransactionInfoList(transactionInfoList));
       }
     } else {
-      System.out.println("GetTransactionInfoByBlockNum failed !!!");
+      System.out.println("GetTransactionInfoByBlockNum " + failedHighlight() + " !!!");
     }
 
   }
@@ -2671,10 +3156,10 @@ public class Client {
             consumeUserResourcePercent, originEnergyLimit, tokenValue, tokenId, libraryAddressPair,
             compilerVersion);
     if (result) {
-      System.out.println("Broadcast the createSmartContract successful.\n"
+      System.out.println("Broadcast the createSmartContract " + successfulHighlight() + ".\n"
           + "Please check the given transaction id to confirm deploy status on blockchain using getTransactionInfoById command.");
     } else {
-      System.out.println("Broadcast the createSmartContract failed !!!");
+      System.out.println("Broadcast the createSmartContract " + failedHighlight() + " !!!");
     }
   }
 
@@ -2799,10 +3284,10 @@ public class Client {
     boolean result = walletApiWrapper.callContract(
         ownerAddress, contractAddress, callValue, input, feeLimit, tokenValue, tokenId, false);
     if (result) {
-      System.out.println("Broadcast the TriggerContract successful.\n"
+      System.out.println("Broadcast the TriggerContract " + successfulHighlight() + ".\n"
           + "Please check the given transaction id to get the result on blockchain using getTransactionInfoById command");
     } else {
-      System.out.println("Broadcast the TriggerContract failed");
+      System.out.println("Broadcast the TriggerContract " + failedHighlight() + ".");
     }
   }
 
@@ -2956,7 +3441,7 @@ public class Client {
       contractDeployContract = contractDeployContract.toBuilder().clearAbi().build();
       System.out.println(Utils.formatMessageString(contractDeployContract));
     } else {
-      System.out.println("Query contract failed !!!");
+      System.out.println("Query contract " + failedHighlight() + " !!!");
     }
   }
 
@@ -2982,7 +3467,7 @@ public class Client {
           .toBuilder().setSmartContract(contract).build();
       System.out.println(Utils.formatMessageString(contractDeployContract));
     } else {
-      System.out.println("Query contract failed !!!");
+      System.out.println("Query contract " + failedHighlight() + " !!!");
     }
   }
 
@@ -3000,7 +3485,7 @@ public class Client {
       builder.setPrivateKey(priKeyStr);
       System.out.println(Utils.formatMessageString(builder.build()));
     } catch (Exception e) {
-      System.out.println("GenerateAddress failed !!!");
+      System.out.println("GenerateAddress " + failedHighlight() + " !!!");
     }
   }
 
@@ -3008,7 +3493,7 @@ public class Client {
       throws CipherException, IOException, CancelException {
     if (parameters == null || parameters.length != 2) {
       System.out.println(
-          "Using updateAccountPermission needs 2 parameters, like UpdateAccountPermission ownerAddress permissions, permissions is json format");
+          "Using updateAccountPermission needs 2 parameters, like UpdateAccountPermission ownerAddress permissions, permissions is a JSON formatted string.");
       return;
     }
 
@@ -3020,9 +3505,9 @@ public class Client {
 
     boolean ret = walletApiWrapper.accountPermissionUpdate(ownerAddress, parameters[1]);
     if (ret) {
-      System.out.println("UpdateAccountPermission successful !!!");
+      System.out.println("UpdateAccountPermission " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("UpdateAccountPermission failed !!!");
+      System.out.println("UpdateAccountPermission " + failedHighlight() + " !!!");
     }
   }
 
@@ -3041,7 +3526,7 @@ public class Client {
     if (transactionSignWeight != null) {
       System.out.println(Utils.printTransactionSignWeight(transactionSignWeight));
     } else {
-      System.out.println("GetTransactionSignWeight failed !!!");
+      System.out.println("GetTransactionSignWeight " + failedHighlight() + " !!!");
     }
   }
 
@@ -3061,7 +3546,7 @@ public class Client {
     if (transactionApprovedList != null) {
       System.out.println(Utils.printTransactionApprovedList(transactionApprovedList));
     } else {
-      System.out.println("GetTransactionApprovedList failed !!!");
+      System.out.println("GetTransactionApprovedList " + failedHighlight() + " !!!");
     }
   }
 
@@ -3086,7 +3571,7 @@ public class Client {
       System.out.println("Transaction hex string is " +
           ByteArray.toHexString(transaction.toByteArray()));
     } else {
-      System.out.println("AddTransactionSign failed !!!");
+      System.out.println("AddTransactionSign " + failedHighlight() + " !!!");
     }
 
   }
@@ -3107,9 +3592,9 @@ public class Client {
 
     boolean ret = WalletApi.broadcastTransaction(transaction);
     if (ret) {
-      System.out.println("BroadcastTransaction successful !!!");
+      System.out.println("BroadcastTransaction " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("BroadcastTransaction failed !!!");
+      System.out.println("BroadcastTransaction " + failedHighlight() + " !!!");
     }
   }
 
@@ -3131,7 +3616,7 @@ public class Client {
       }
     }
 
-    System.out.println("GenerateShieldedAddress successful !!!");
+    System.out.println("GenerateShieldedAddress " + successfulHighlight() + " !!!");
   }
 
   private void listShieldedAddress() {
@@ -3322,9 +3807,9 @@ public class Client {
 
     boolean result = sendShieldedCoinNormal(parameters, true);
     if (result) {
-      System.out.println("SendShieldedCoin successful !!!");
+      System.out.println("SendShieldedCoin " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("SendShieldedCoin failed !!!");
+      System.out.println("SendShieldedCoin " + failedHighlight() + " !!!");
     }
   }
 
@@ -3351,9 +3836,9 @@ public class Client {
 
     boolean result = sendShieldedCoinNormal(parameters, false);
     if (result) {
-      System.out.println("SendShieldedCoinWithoutAsk successful !!!");
+      System.out.println("SendShieldedCoinWithoutAsk " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("SendShieldedCoinWithoutAsk failed !!!");
+      System.out.println("SendShieldedCoinWithoutAsk " + failedHighlight() + " !!!");
     }
   }
 
@@ -3493,7 +3978,7 @@ public class Client {
     if (hash != null) {
       System.out.println("ShieldedNullifier:" + hash);
     } else {
-      System.out.println("GetShieldedNullifier failed !!!");
+      System.out.println("GetShieldedNullifier " + failedHighlight() + " !!!");
     }
   }
 
@@ -3519,7 +4004,7 @@ public class Client {
     }
     byte[] spendingKey = ByteArray.fromHexString(parameters[0]);
     if (spendingKey.length != 32) {
-      System.out.println("GetExpandedSpendingKey failed !!!");
+      System.out.println("GetExpandedSpendingKey " + failedHighlight() + " !!!");
       return;
     }
     try {
@@ -3528,7 +4013,7 @@ public class Client {
       System.out.println("nsk:" + ByteArray.toHexString(esk.getNsk()));
       System.out.println("ovk:" + ByteArray.toHexString(esk.getOvk()));
     } catch (ZksnarkException e) {
-      System.out.println("GetExpandedSpendingKey failed !!!");
+      System.out.println("GetExpandedSpendingKey " + failedHighlight() + " !!!");
     }
   }
 
@@ -3543,7 +4028,7 @@ public class Client {
       byte[] ak = ExpandedSpendingKey.getAkFromAsk(ask);
       System.out.println("ak:" + ByteArray.toHexString(ak));
     } catch (ZksnarkException e) {
-      System.out.println("GetAkFromAsk failed !!!");
+      System.out.println("GetAkFromAsk " + failedHighlight() + " !!!");
     }
   }
 
@@ -3558,7 +4043,7 @@ public class Client {
       byte[] nk = ExpandedSpendingKey.getNkFromNsk(nsk);
       System.out.println("nk:" + ByteArray.toHexString(nk));
     } catch (ZksnarkException e) {
-      System.out.println("GetNkFromNsk failed !!!");
+      System.out.println("GetNkFromNsk " + failedHighlight() + " !!!");
     }
   }
 
@@ -3577,7 +4062,7 @@ public class Client {
       JLibrustzcash.librustzcashCrhIvk(new LibrustzcashParam.CrhIvkParams(ak, nk, ivk));
       System.out.println("ivk:" + ByteArray.toHexString(ivk));
     } catch (ZksnarkException e) {
-      System.out.println("GetIncomingViewingKey failed !!!");
+      System.out.println("GetIncomingViewingKey " + failedHighlight() + " !!!");
     }
   }
 
@@ -3586,7 +4071,7 @@ public class Client {
       DiversifierT d = new DiversifierT().random();
       System.out.println(ByteArray.toHexString(d.getData()));
     } catch (ZksnarkException e) {
-      System.out.println("GetDiversifier failed !!!");
+      System.out.println("GetDiversifier " + failedHighlight() + " !!!");
     }
   }
 
@@ -3604,14 +4089,14 @@ public class Client {
     try {
       Optional<PaymentAddress> paymentAddress = ivk.address(new DiversifierT(d));
       if (!paymentAddress.isPresent()) {
-        System.out.println("GetShieldedPaymentAddress failed !!!");
+        System.out.println("GetShieldedPaymentAddress " + failedHighlight() + " !!!");
       } else {
         PaymentAddress pa = paymentAddress.get();
         System.out.println("pkd:" + ByteArray.toHexString(pa.getPkD()));
         System.out.println("shieldedAddress:" + KeyIo.encodePaymentAddress(pa));
       }
     } catch (ZksnarkException e) {
-      System.out.println("GetShieldedPaymentAddress failed !!!");
+      System.out.println("GetShieldedPaymentAddress " + failedHighlight() + " !!!");
     }
   }
 
@@ -3620,9 +4105,9 @@ public class Client {
     if (addressInfo != null) {
       System.out.println("sk:" + ByteArray.toHexString(addressInfo.getSk()));
       System.out.println("d :" + ByteArray.toHexString(addressInfo.getD().getData()));
-      System.out.println("BackupShieldedWallet successful !!!");
+      System.out.println("BackupShieldedWallet " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("BackupShieldedWallet failed !!!");
+      System.out.println("BackupShieldedWallet " + failedHighlight() + " !!!");
     }
   }
 
@@ -3638,12 +4123,12 @@ public class Client {
       if (addressInfo.isPresent() &&
           ShieldedWrapper.getInstance().addNewShieldedAddress(addressInfo.get(), false)) {
         System.out.println("Import new shielded wallet address is: " + addressInfo.get().getAddress());
-        System.out.println("ImportShieldedWallet successful !!!");
+        System.out.println("ImportShieldedWallet " + successfulHighlight() + " !!!");
       } else {
-        System.out.println("ImportShieldedWallet failed !!!");
+        System.out.println("ImportShieldedWallet " + failedHighlight() + " !!!");
       }
     } else {
-      System.out.println("ImportShieldedWallet failed !!!");
+      System.out.println("ImportShieldedWallet " + failedHighlight() + " !!!");
     }
   }
 
@@ -3672,9 +4157,9 @@ public class Client {
         .marketSellAsset(ownerAddress, sellTokenId, sellTokenQuantity, buyTokenId,
             buyTokenQuantity);
     if (result) {
-      System.out.println("MarketSellAsset successful !!!");
+      System.out.println("MarketSellAsset " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("MarketSellAsset failed !!!");
+      System.out.println("MarketSellAsset " + failedHighlight() + " !!!");
     }
   }
 
@@ -3700,9 +4185,9 @@ public class Client {
     boolean result = walletApiWrapper
         .marketCancelOrder(ownerAddress, orderId);
     if (result) {
-      System.out.println("MarketCancelOrder successful !!!");
+      System.out.println("MarketCancelOrder " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("MarketCancelOrder failed !!!");
+      System.out.println("MarketCancelOrder " + failedHighlight() + " !!!");
     }
   }
 
@@ -3725,7 +4210,7 @@ public class Client {
     Optional<MarketOrderList> marketOrderList = walletApiWrapper
         .getMarketOrderByAccount(ownerAddress);
     if (!marketOrderList.isPresent()) {
-      System.out.println("GetMarketOrderByAccount failed !!!");
+      System.out.println("GetMarketOrderByAccount " + failedHighlight() + " !!!");
     } else {
       System.out.println(Utils.formatMessageString(marketOrderList.get()));
     }
@@ -3746,7 +4231,7 @@ public class Client {
     Optional<MarketPriceList> marketPriceList = walletApiWrapper
         .getMarketPriceByPair(sellTokenId, buyTokenId);
     if (!marketPriceList.isPresent()) {
-      System.out.println("GetMarketPriceByPair failed !!!");
+      System.out.println("GetMarketPriceByPair " + failedHighlight() + " !!!");
     } else {
       System.out.println(Utils.formatMessageString(marketPriceList.get()));
     }
@@ -3768,7 +4253,7 @@ public class Client {
     Optional<MarketOrderList> orderListByPair = walletApiWrapper
         .getMarketOrderListByPair(sellTokenId, buyTokenId);
     if (!orderListByPair.isPresent()) {
-      System.out.println("getMarketOrderListByPair failed !!!");
+      System.out.println("getMarketOrderListByPair " + failedHighlight() + " !!!");
     } else {
       System.out.println(Utils.formatMessageString(orderListByPair.get()));
     }
@@ -3786,7 +4271,7 @@ public class Client {
     Optional<MarketOrderPairList> pairList = walletApiWrapper
         .getMarketPairList();
     if (!pairList.isPresent()) {
-      System.out.println("getMarketPairList failed !!!");
+      System.out.println("getMarketPairList " + failedHighlight() + " !!!");
     } else {
       System.out.println(Utils.formatMessageString(pairList.get()));
     }
@@ -3804,7 +4289,7 @@ public class Client {
     Optional<MarketOrder> order = walletApiWrapper
         .getMarketOrderById(orderId);
     if (!order.isPresent()) {
-      System.out.println("getMarketOrderById failed !!!");
+      System.out.println("getMarketOrderById " + failedHighlight() + " !!!");
     } else {
       System.out.println(Utils.formatMessageString(order.get()));
     }
@@ -3853,13 +4338,13 @@ public class Client {
           BigInteger scalingFactor = new BigInteger(scalingFactorHexStr, 16);
           ShieldedTRC20Wrapper.getInstance().setScalingFactor(scalingFactor);
           System.out.println("SetShieldedTRC20ContractAddress succeed!");
-          System.out.println("The Scaling Factor is " + scalingFactor.toString());
+          System.out.println("The Scaling Factor is " + scalingFactor);
           System.out.println("That means:");
           System.out.println("No matter you MINT, TRANSFER or BURN, the value must be an integer "
-              + "multiple of " + scalingFactor.toString());
+              + "multiple of " + scalingFactor);
         }
       } else {
-        System.out.println("SetShieldedTRC20ContractAddress failed !!! Invalid Address !!!");
+        System.out.println("SetShieldedTRC20ContractAddress " + failedHighlight() + " !!! Invalid Address !!!");
       }
     } else {
       System.out.println("SetShieldedTRC20ContractAddress command needs 2 parameters like:");
@@ -3870,7 +4355,7 @@ public class Client {
 
   private void backupShieldedTRC20Wallet() throws IOException, CipherException {
     if (!ShieldedTRC20Wrapper.isSetShieldedTRC20WalletPath()) {
-      System.out.println("BackupShieldedTRC20Wallet failed !!!"
+      System.out.println("BackupShieldedTRC20Wallet " + failedHighlight() + " !!!"
           + " Please SetShieldedTRC20ContractAddress first !!!");
       return;
     }
@@ -3880,16 +4365,16 @@ public class Client {
     if (addressInfo != null) {
       System.out.println("sk:" + ByteArray.toHexString(addressInfo.getSk()));
       System.out.println("d :" + ByteArray.toHexString(addressInfo.getD().getData()));
-      System.out.println("BackupShieldedTRC20Wallet successful !!!");
+      System.out.println("BackupShieldedTRC20Wallet " + successfulHighlight() + " !!!");
     } else {
-      System.out.println("BackupShieldedTRC20Wallet failed !!!");
+      System.out.println("BackupShieldedTRC20Wallet " + failedHighlight() + " !!!");
     }
   }
 
   private void generateShieldedTRC20Address(String[] parameters) throws IOException,
       CipherException, ZksnarkException {
     if (!ShieldedTRC20Wrapper.isSetShieldedTRC20WalletPath()) {
-      System.out.println("GenerateShieldedTRC20Address failed !!!"
+      System.out.println("GenerateShieldedTRC20Address " + failedHighlight() + " !!!"
           + " Please SetShieldedTRC20ContractAddress first !!!");
       return;
     }
@@ -3897,7 +4382,7 @@ public class Client {
     int addressNum = 1;
     if (parameters.length > 0 && !StringUtil.isNullOrEmpty(parameters[0])) {
       try {
-        addressNum = Integer.valueOf(parameters[0]);
+        addressNum = Integer.parseInt(parameters[0]);
         if (addressNum == 0) {
           System.out.println("Parameter must be positive!");
           return;
@@ -3924,7 +4409,7 @@ public class Client {
 
   private void importShieldedTRC20Wallet() throws CipherException, IOException, ZksnarkException {
     if (!ShieldedTRC20Wrapper.isSetShieldedTRC20WalletPath()) {
-      System.out.println("ImportShieldedTRC20Wallet failed !!!"
+      System.out.println("ImportShieldedTRC20Wallet " + failedHighlight() + " !!!"
           + " Please SetShieldedTRC20ContractAddress first !!!");
       return;
     }
@@ -3941,12 +4426,12 @@ public class Client {
           addressInfo.get(), false)) {
         System.out.println("Import new shieldedTRC20 wallet address is: "
             + addressInfo.get().getAddress());
-        System.out.println("ImportShieldedTRC20Wallet successfully !!!");
+        System.out.println("ImportShieldedTRC20Wallet " + successfulHighlight() + " !!!");
       } else {
-        System.out.println("ImportShieldedTRC20Wallet failed !!!");
+        System.out.println("ImportShieldedTRC20Wallet " + failedHighlight() + " !!!");
       }
     } else {
-      System.out.println("ImportShieldedTRC20Wallet failed !!!");
+      System.out.println("ImportShieldedTRC20Wallet " + failedHighlight() + " !!!");
     }
   }
 
@@ -4044,12 +4529,12 @@ public class Client {
     if (ShieldedTRC20Wrapper.isSetShieldedTRC20WalletPath()) {
       boolean result = ShieldedTRC20Wrapper.getInstance().loadShieldTRC20Wallet();
       if (result) {
-        System.out.println("LoadShieldedTRC20Wallet successful !!!");
+        System.out.println("LoadShieldedTRC20Wallet " + successfulHighlight() + " !!!");
       } else {
-        System.out.println("LoadShieldedTRC20Wallet failed !!!");
+        System.out.println("LoadShieldedTRC20Wallet " + failedHighlight() + " !!!");
       }
     } else {
-      System.out.println("LoadShieldedTRC20Wallet failed !!!"
+      System.out.println("LoadShieldedTRC20Wallet " + failedHighlight() + " !!!"
           + " Please SetShieldedTRC20ContractAddress first !!!");
     }
   }
@@ -4073,7 +4558,7 @@ public class Client {
     }
     byte[] contractAddress = WalletApi.decodeFromBase58Check(parameters[0]);
     if (contractAddress == null) {
-      System.out.println("ScanShieldedTRC20NoteByIvk failed! Invalid shieldedTRC20ContractAddress");
+      System.out.println("ScanShieldedTRC20NoteByIvk " + failedHighlight() + "! Invalid shieldedTRC20ContractAddress");
       return;
     }
     String ak = parameters[2];
@@ -4114,7 +4599,7 @@ public class Client {
     }
     byte[] contractAddress = WalletApi.decodeFromBase58Check(parameters[0]);
     if (contractAddress == null) {
-      System.out.println("ScanShieldedTRC20NoteByOvk failed! Invalid shieldedTRC20ContractAddress");
+      System.out.println("ScanShieldedTRC20NoteByOvk " + failedHighlight() + "! Invalid shieldedTRC20ContractAddress");
       return;
     }
     long startNum;
@@ -4151,9 +4636,9 @@ public class Client {
       boolean result = sendShieldedTRC20CoinNormal(parameters, true,
           contractAddress, shieldedContractAddress);
       if (result) {
-        System.out.println("SendShieldedTRC20Coin successfully !!!");
+        System.out.println("SendShieldedTRC20Coin " + successfulHighlight() + " !!!");
       } else {
-        System.out.println("SendShieldedTRC20Coin failed !!!");
+        System.out.println("SendShieldedTRC20Coin " + failedHighlight() + " !!!");
       }
     }
   }
@@ -4168,9 +4653,9 @@ public class Client {
       boolean result = sendShieldedTRC20CoinNormal(parameters, false,
           contractAddress, shieldedContractAddress);
       if (result) {
-        System.out.println("SendShieldedTRC20CoinWithoutAsk successfully !!!");
+        System.out.println("SendShieldedTRC20CoinWithoutAsk " + successfulHighlight() + " !!!");
       } else {
-        System.out.println("SendShieldedTRC20CoinWithoutAsk failed !!!");
+        System.out.println("SendShieldedTRC20CoinWithoutAsk " + failedHighlight() + " !!!");
       }
     }
   }
@@ -4279,7 +4764,7 @@ public class Client {
     amountString = parameters[parameterIndex++];
     if (!StringUtil.isNullOrEmpty(amountString)) {
       try {
-        shieldedOutputNum = Integer.valueOf(amountString);
+        shieldedOutputNum = Integer.parseInt(amountString);
       } catch (NumberFormatException e) {
         System.out.println("Invalid shieldedOutputNum!");
         return false;
@@ -4473,12 +4958,16 @@ public class Client {
 
   private void run() {
     System.out.println(" ");
-    System.out.println("Welcome to Tron Wallet-Cli");
+    System.out.println("Welcome to Tron " + blueBoldHighlight("Wallet-Cli"));
+    printBanner();
     System.out.println("Please type one of the following commands to proceed.");
-    System.out.println("Login, RegisterWallet or ImportWallet");
+    System.out.println(greenBoldHighlight("Login") + ", " + greenBoldHighlight("LoginAll")
+        + ", " + greenBoldHighlight("RegisterWallet")
+        + " or " + greenBoldHighlight("ImportWallet") + ", etc.");
     System.out.println(" ");
     System.out.println(
-        "You may also use the Help command at anytime to display a full list of commands.");
+        "You may also use the " + greenBoldHighlight("Help") + " command at anytime to display a "
+            + "full list of commands.");
     System.out.println(" ");
 
     try {
@@ -4487,6 +4976,7 @@ public class Client {
       LineReader lineReader = LineReaderBuilder.builder()
           .terminal(terminal)
           .completer(commandCompleter)
+          .option(LineReader.Option.CASE_INSENSITIVE, true)
           .build();
       String prompt = "wallet> ";
 
@@ -4502,7 +4992,9 @@ public class Client {
           }
           String[] parameters = Arrays.copyOfRange(cmdArray, 1, cmdArray.length);
           String cmdLowerCase = cmd.toLowerCase();
-
+          if (LedgerUserHelper.ledgerUserForbid(walletApiWrapper, cmdLowerCase)) {
+            continue;
+          }
           switch (cmdLowerCase) {
             case "help": {
               help();
@@ -4512,8 +5004,20 @@ public class Client {
               registerWallet();
               break;
             }
+            case "generatesubaccount": {
+              generateSubAccount();
+              break;
+            }
             case "importwallet": {
               importWallet();
+              break;
+            }
+            case "importwalletbymnemonic": {
+              importWalletByMnemonic();
+              break;
+            }
+            case "importwalletbyledger": {
+              importWalletByLedger();
               break;
             }
             case "importwalletbybase64": {
@@ -4526,6 +5030,10 @@ public class Client {
             }
             case "clearcontractabi": {
               clearContractABI(parameters);
+              break;
+            }
+            case "clearwalletkeystore": {
+              clearWalletKeystoreIfExists();
               break;
             }
             case "updatebrokerage": {
@@ -4548,6 +5056,18 @@ public class Client {
               logout();
               break;
             }
+            case "loginall": {
+              loginAll();
+              break;
+            }
+            case "switchwallet": {
+              switchWallet();
+              break;
+            }
+            case "resetwallet": {
+              resetWallet();
+              break;
+            }
             case "init": {
               init(parameters);
               break;
@@ -4562,6 +5082,18 @@ public class Client {
             }
             case "backupwallet2base64": {
               backupWallet2Base64();
+              break;
+            }
+            case "exportwalletmnemonic": {
+              exportWalletMnemonic();
+              break;
+            }
+            case "exportwalletkeystore": {
+              exportWalletKeystore(parameters);
+              break;
+            }
+            case "importwalletbykeystore": {
+              importWalletByKeystore(parameters);
               break;
             }
             case "getaddress": {
@@ -4674,6 +5206,10 @@ public class Client {
             }
             case "undelegateresource": {
               unDelegateResource(parameters);
+              break;
+            }
+            case "cancelallunfreezev2": {
+              cancelAllUnfreezeV2(parameters);
               break;
             }
             case "withdrawbalance": {
@@ -5063,10 +5599,31 @@ public class Client {
               getBlockByIdOrNum(parameters);
               break;
             }
+            case "getbandwidthprices": {
+              getBandwidthPrices(parameters);
+              break;
+            }
+            case "getenergyprices": {
+              getEnergyPrices(parameters);
+              break;
+            }
+            case "getmemofee": {
+              getMemoFee(parameters);
+              break;
+            }
             case "exit":
             case "quit": {
+              cleanup();
               System.out.println("Exit !!!");
               return;
+            }
+            case "lock": {
+              lock();
+              break;
+            }
+            case "unlock": {
+              unlock(parameters);
+              break;
             }
             case "deploy": {
               File file = new File("bin");
@@ -5107,20 +5664,14 @@ public class Client {
               }
             }
           }
-        } catch (CipherException e) {
-          System.out.println(cmd + " failed!");
+        } catch (CipherException | CancelException | IOException e) {
+          System.out.println(cmd + failedHighlight());
           System.out.println(e.getMessage());
-        } catch (IOException e) {
-          System.out.println(cmd + " failed!");
-          System.out.println(e.getMessage());
-        } catch (CancelException e) {
-          System.out.println(cmd + " failed!");
-          System.out.println(e.getMessage());
-        } catch (EndOfFileException e) {
+        }  catch (EndOfFileException e) {
           System.out.println("\nBye.");
           return;
         } catch (Exception e) {
-          System.out.println(cmd + " failed!");
+          System.out.println(cmd + failedHighlight());
           System.out.println(e.getMessage());
           if (e.getCause() != null) {
             System.out.println(e.getCause().getMessage());
@@ -5139,7 +5690,7 @@ public class Client {
       ChainParameters chainParameters = result.get();
       System.out.println(Utils.formatMessageString(chainParameters));
     } else {
-      System.out.println("GetChainParameters failed !!");
+      System.out.println("GetChainParameters " + failedHighlight() + " !!");
     }
   }
 
@@ -5190,6 +5741,29 @@ public class Client {
         return;
       }
       System.out.println(Utils.printBlockExtention(blockExtention));
+  }
+
+  private void lock() {
+    boolean result = walletApiWrapper.lock();
+    if (result) {
+      System.out.println("lock " + successfulHighlight() + " !!!");
+    } else {
+      System.out.println("lock " + failedHighlight() + " !!!");
+    }
+  }
+
+  private void cleanup() {
+    walletApiWrapper.cleanup();
+  }
+
+  private void unlock(String[] parameters) throws IOException {
+    long durationSeconds = ArrayUtils.isEmpty(parameters) ? 300 : getLong(parameters[0]);
+    boolean result = walletApiWrapper.unlock(durationSeconds);
+    if (result) {
+      System.out.println("unlock " + successfulHighlight() + " !!!");
+    } else {
+      System.out.println("unlock " + failedHighlight() + " !!!");
+    }
   }
 
   public static void main(String[] args) {

@@ -18,6 +18,16 @@
 
 package org.tron.common.utils;
 
+import static org.apache.commons.lang3.StringUtils.EMPTY;
+import static org.apache.commons.lang3.StringUtils.isEmpty;
+import static org.tron.ledger.console.ConsoleColor.ANSI_BLUE;
+import static org.tron.ledger.console.ConsoleColor.ANSI_BOLD;
+import static org.tron.ledger.console.ConsoleColor.ANSI_GREEN;
+import static org.tron.ledger.console.ConsoleColor.ANSI_RED;
+import static org.tron.ledger.console.ConsoleColor.ANSI_RESET;
+import static org.tron.ledger.console.ConsoleColor.ANSI_YELLOW;
+
+import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.google.protobuf.Any;
@@ -25,11 +35,14 @@ import com.google.protobuf.InvalidProtocolBufferException;
 import com.google.protobuf.Message;
 
 import com.typesafe.config.Config;
+import java.io.ByteArrayOutputStream;
 import java.io.Console;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
 import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
@@ -44,6 +57,7 @@ import org.tron.common.crypto.Sha256Sm3Hash;
 import org.tron.core.config.Configuration;
 import org.tron.keystore.StringUtils;
 import org.tron.protos.contract.BalanceContract;
+import org.tron.walletcli.Client;
 import org.tron.walletserver.WalletApi;
 import org.tron.protos.Protocol.Block;
 import org.tron.protos.Protocol.Transaction;
@@ -57,6 +71,7 @@ import org.tron.protos.contract.AssetIssueContractOuterClass.ParticipateAssetIss
 import org.tron.protos.contract.AssetIssueContractOuterClass.TransferAssetContract;
 import org.tron.protos.contract.AssetIssueContractOuterClass.UnfreezeAssetContract;
 import org.tron.protos.contract.AssetIssueContractOuterClass.UpdateAssetContract;
+import org.tron.protos.contract.BalanceContract.CancelAllUnfreezeV2Contract;
 import org.tron.protos.contract.BalanceContract.FreezeBalanceContract;
 import org.tron.protos.contract.BalanceContract.TransferContract;
 import org.tron.protos.contract.BalanceContract.UnfreezeBalanceContract;
@@ -87,6 +102,9 @@ public class Utils {
   public static final String VISIBLE = "visible";
   public static final String TRANSACTION = "transaction";
   public static final String VALUE = "value";
+  public static final String LOCK_WARNING = "⚠️" + ANSI_YELLOW
+      + " Wallet is locked. Transaction not allowed. Please use " + greenBoldHighlight("unlock")
+      + ANSI_YELLOW + " to retry" + ANSI_RESET;
 
   private static SecureRandom random = new SecureRandom();
 
@@ -111,7 +129,7 @@ public class Utils {
   }
 
   public static byte[] getBytes(char[] chars) {
-    Charset cs = Charset.forName("UTF-8");
+    Charset cs = StandardCharsets.UTF_8;
     CharBuffer cb = CharBuffer.allocate(chars.length);
     cb.put(chars);
     cb.flip();
@@ -234,7 +252,7 @@ public class Utils {
 
   public static String printTransactionSignWeight(TransactionSignWeight transactionSignWeight) {
     String string = JsonFormat.printToString(transactionSignWeight, true);
-    JSONObject jsonObject = JSONObject.parseObject(string);
+    JSONObject jsonObject = JSON.parseObject(string);
     JSONObject jsonObjectExt = jsonObject.getJSONObject(TRANSACTION);
     jsonObjectExt.put(
         TRANSACTION,
@@ -255,12 +273,13 @@ public class Utils {
     return JsonFormatUtil.formatJson(jsonObject.toJSONString());
   }
 
-  public static char[] inputPassword2Twice() throws IOException {
+  public static char[] inputPassword2Twice(boolean isNew) throws IOException {
     char[] password0;
+    String newStr = isNew ? "new" : EMPTY;
     while (true) {
-      System.out.println("Please input password.");
+      System.out.println("Please input " + newStr + "password.");
       password0 = Utils.inputPassword(true);
-      System.out.println("Please input password again.");
+      System.out.println("Please input " + newStr + "password again.");
       char[] password1 = Utils.inputPassword(true);
       boolean flag = Arrays.equals(password0, password1);
       StringUtils.clear(password1);
@@ -301,6 +320,28 @@ public class Utils {
       StringUtils.clear(password);
       System.out.println("Invalid password, please input again.");
     }
+  }
+
+  public static char[] inputPasswordWithoutCheck() throws IOException {
+    char[] password;
+    Console cons = System.console();
+    if (cons != null) {
+      password = cons.readPassword("password: ");
+    } else {
+      byte[] passwd0 = new byte[64];
+      int len = System.in.read(passwd0, 0, passwd0.length);
+      int i;
+      for (i = 0; i < len; i++) {
+        if (passwd0[i] == 0x09 || passwd0[i] == 0x0A) {
+          break;
+        }
+      }
+      byte[] passwd1 = Arrays.copyOfRange(passwd0, 0, i);
+      password = StringUtils.byte2Char(passwd1);
+      StringUtils.clear(passwd0);
+      StringUtils.clear(passwd1);
+    }
+    return password;
   }
 
   public static byte[] generateContractAddress(Transaction trx, byte[] ownerAddress) {
@@ -638,6 +679,12 @@ public class Utils {
                             JSONObject.parseObject(
                                     JsonFormat.printToString(unDelegateResourceContract, selfType));
                     break;
+                  case CancelAllUnfreezeV2Contract:
+                    CancelAllUnfreezeV2Contract cancelAllUnfreezeV2Contract =
+                        contractParameter.unpack(CancelAllUnfreezeV2Contract.class);
+                    contractJson = JSON.parseObject(
+                            JsonFormat.printToString(cancelAllUnfreezeV2Contract, selfType));
+                    break;
                   // new freeze end
                   // todo add other contract
                   default:
@@ -669,12 +716,12 @@ public class Utils {
   }
 
   public static JSONObject printTransactionInfoToJSON(TransactionInfo transactioninfo) {
-    return JSONObject.parseObject(JsonFormat.printToString(transactioninfo, true));
+    return JSON.parseObject(JsonFormat.printToString(transactioninfo, true));
   }
 
   public static boolean confirmEncrption() {
     System.out.println(
-        "Please confirm encryption module,if input y or Y means default Eckey, other means SM2.");
+        "Please confirm encryption module,if input " + greenBoldHighlight("y/Y") + " means default Eckey, other means SM2.");
     Scanner in = new Scanner(System.in);
     String input = in.nextLine().trim();
     String str = input.split("\\s+")[0];
@@ -699,5 +746,71 @@ public class Utils {
     } catch (Exception e) {
     }
     return bRet;
+  }
+
+  public static String yellowBoldHighlight(String str) {
+    return ANSI_BOLD + ANSI_YELLOW + str + ANSI_RESET;
+  }
+
+  public static String greenHighlight(String str) {
+    return ANSI_GREEN + str + ANSI_RESET;
+  }
+
+  public static String greenBoldHighlight(String str) {
+    return ANSI_BOLD + ANSI_GREEN + str + ANSI_RESET;
+  }
+
+  public static String greenBoldHighlight(int i) {
+    return ANSI_BOLD + ANSI_GREEN + i + ANSI_RESET;
+  }
+
+  public static String blueBoldHighlight(String str) {
+    return ANSI_BOLD + ANSI_BLUE + str + ANSI_RESET;
+  }
+
+  public static String redBoldHighlight(String str) {
+    return ANSI_BOLD + ANSI_RED + str + ANSI_RESET;
+  }
+
+  public static String successfulHighlight() {
+    return ANSI_BOLD + ANSI_GREEN + " successful" + ANSI_RESET;
+  }
+
+  public static String failedHighlight() {
+    return ANSI_BOLD + ANSI_RED + " failed" + ANSI_RESET;
+  }
+
+  public static long getLong(String str) {
+    if (isEmpty(str)) {
+      return 300;
+    }
+    try {
+      return Long.parseLong(str);
+    } catch (NumberFormatException e) {
+      throw new IllegalArgumentException("The parameter is invalid. Please enter an integer.");
+    }
+  }
+
+  public static void printBanner() {
+    try (InputStream inputStream = Client.class.getResourceAsStream("/banner.txt")) {
+      if (inputStream != null) {
+        String banner = new String(readAllBytes(inputStream), StandardCharsets.UTF_8);
+        System.out.println(banner);
+      } else {
+        System.out.println("No banner.txt found!");
+      }
+    } catch (IOException e) {
+      System.err.println("Failed to load banner: " + e.getMessage());
+    }
+  }
+
+  private static byte[] readAllBytes(InputStream inputStream) throws IOException {
+    ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+    byte[] data = new byte[4096];
+    int bytesRead;
+    while ((bytesRead = inputStream.read(data, 0, data.length)) != -1) {
+      buffer.write(data, 0, bytesRead);
+    }
+    return buffer.toByteArray();
   }
 }

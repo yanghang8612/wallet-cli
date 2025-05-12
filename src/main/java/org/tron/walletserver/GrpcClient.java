@@ -8,7 +8,7 @@ import com.google.protobuf.ByteString;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.tron.api.GrpcAPI;
 import org.tron.api.GrpcAPI.*;
 import org.tron.api.GrpcAPI.Return.response_code;
@@ -44,6 +44,7 @@ import org.tron.protos.contract.AssetIssueContractOuterClass.TransferAssetContra
 import org.tron.protos.contract.AssetIssueContractOuterClass.UnfreezeAssetContract;
 import org.tron.protos.contract.AssetIssueContractOuterClass.UpdateAssetContract;
 import org.tron.protos.contract.BalanceContract;
+import org.tron.protos.contract.BalanceContract.CancelAllUnfreezeV2Contract;
 import org.tron.protos.contract.BalanceContract.FreezeBalanceContract;
 import org.tron.protos.contract.BalanceContract.TransferContract;
 import org.tron.protos.contract.BalanceContract.UnfreezeBalanceContract;
@@ -95,13 +96,13 @@ public class GrpcClient {
   public GrpcClient(String fullnode, String soliditynode) {
     if (!StringUtils.isEmpty(fullnode)) {
       channelFull = ManagedChannelBuilder.forTarget(fullnode)
-          .usePlaintext(true)
+          .usePlaintext()
           .build();
       blockingStubFull = WalletGrpc.newBlockingStub(channelFull);
     }
     if (!StringUtils.isEmpty(soliditynode)) {
       channelSolidity = ManagedChannelBuilder.forTarget(soliditynode)
-          .usePlaintext(true)
+          .usePlaintext()
           .build();
       blockingStubSolidity = WalletSolidityGrpc.newBlockingStub(channelSolidity);
       blockingStubExtension = WalletExtensionGrpc.newBlockingStub(channelSolidity);
@@ -227,6 +228,10 @@ public class GrpcClient {
 
   public TransactionExtention createTransactionV2(BalanceContract.UnDelegateResourceContract contract) {
     return blockingStubFull.unDelegateResource(contract);
+  }
+
+  public TransactionExtention createTransactionV2(CancelAllUnfreezeV2Contract contract) {
+    return blockingStubFull.cancelAllUnfreezeV2(contract);
   }
 
   public Transaction createTransaction(UnfreezeAssetContract contract) {
@@ -994,6 +999,29 @@ public class GrpcClient {
     } else {
       return blockingStubFull.getBrokerageInfo(bytesMessage);
     }
+  }
+
+  public PricesResponseMessage getBandwidthPrices() {
+    EmptyMessage message = EmptyMessage.newBuilder().build();
+    if (blockingStubSolidity != null) {
+      return blockingStubSolidity.getBandwidthPrices(message);
+    } else {
+      return blockingStubFull.getBandwidthPrices(message);
+    }
+  }
+
+  public PricesResponseMessage getEnergyPrices() {
+    EmptyMessage message = EmptyMessage.newBuilder().build();
+    if (blockingStubSolidity != null) {
+      return blockingStubSolidity.getEnergyPrices(message);
+    } else {
+      return blockingStubFull.getEnergyPrices(message);
+    }
+  }
+
+  public PricesResponseMessage getMemoFee() {
+    EmptyMessage message = EmptyMessage.newBuilder().build();
+    return blockingStubFull.getMemoFee(message);
   }
 
   public Optional<TransactionInfoList> getTransactionInfoByBlockNum(long blockNum) {
