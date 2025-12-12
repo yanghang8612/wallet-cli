@@ -50,6 +50,7 @@ import org.jline.reader.LineReaderBuilder;
 import org.jline.reader.impl.completer.StringsCompleter;
 import org.jline.terminal.Terminal;
 import org.jline.terminal.TerminalBuilder;
+import org.tron.api.GrpcAPI;
 import org.tron.api.GrpcAPI.AccountNetMessage;
 import org.tron.api.GrpcAPI.AccountResourceMessage;
 import org.tron.api.GrpcAPI.AddressPrKeyPairMessage;
@@ -106,6 +107,7 @@ import org.tron.ledger.TronLedgerGetAddress;
 import org.tron.ledger.listener.TransactionSignManager;
 import org.tron.ledger.wrapper.LedgerUserHelper;
 import org.tron.mnemonic.MnemonicUtils;
+import org.tron.protos.Protocol;
 import org.tron.protos.Protocol.Account;
 import org.tron.protos.Protocol.Block;
 import org.tron.protos.Protocol.ChainParameters;
@@ -1626,12 +1628,12 @@ public class Client {
         System.out.println("No block for num : " + blockNum);
         return;
       }
-      List<TransactionExtention> txs = blockExtention.getTransactionsList();
+      List<GrpcAPI.TransactionExtention> txs = blockExtention.getTransactionsList();
       blockExtention = blockExtention.toBuilder().clearTransactions().build();
       System.out.println(Utils.printBlockExtention(blockExtention));
       System.out.println("[Txs List]");
       for (int i = 0; i < txs.size(); i++) {
-        TransactionExtention tx = txs.get(i + 1);
+        GrpcAPI.TransactionExtention tx = txs.get(i + 1);
         System.out.printf("%3d. [%s]: %s - %s%n",
             i,
             Hex.toHexString(Sha256Sm3Hash.hash(

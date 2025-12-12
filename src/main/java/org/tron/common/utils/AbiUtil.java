@@ -1,5 +1,8 @@
 package org.tron.common.utils;
 
+import com.esaulpaugh.headlong.abi.Address;
+import com.esaulpaugh.headlong.abi.Function;
+import com.esaulpaugh.headlong.abi.Tuple;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.math.BigInteger;
@@ -393,30 +396,42 @@ public class AbiUtil {
   }
 
   public  static void main(String[] args) {
-    String method = "test(string,int2,string)";
-    String params = "asdf,3123,adf";
-
-    String arrayMethod1 = "test(uint,uint256[3])";
-    String arrayMethod2 = "test(uint,uint256[])";
-    String arrayMethod3 = "test(uint,address[])";
-    String byteMethod1 = "test(bytes32,bytes11)";
-    String tokenMethod = "test(trcToken,uint256)";
-    String tokenParams = "\"nmb\",111";
-
-    System.out.println("token:" + parseMethod(tokenMethod, tokenParams));
-
-
-    String method1 = "test(uint256,string,string,uint256[])";
-    String expected1  = "db103cf30000000000000000000000000000000000000000000000000000000000000005000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000000000000000000000000000000000000c0000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000014200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000143000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000003";
-    String method2 = "test(uint256,string,string,uint256[3])";
-    String expected2 = "000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000003";
-    String listString = "1 ,\"B\",\"C\", [1, 2, 3]";
-    System.out.println(parseMethod(method1, listString));
-    System.out.println(parseMethod(method2, listString));
-
-    String bytesValue1 = "\"0112313\",112313";
-
-    System.out.println(parseMethod(byteMethod1, bytesValue1));
+//    String method = "test(string,int2,string)";
+//    String params = "asdf,3123,adf";
+//
+//    String arrayMethod1 = "test(uint,uint256[3])";
+//    String arrayMethod2 = "test(uint,uint256[])";
+//    String arrayMethod3 = "test(uint,address[])";
+//    String byteMethod1 = "test(bytes32,bytes11)";
+//    String tokenMethod = "test(trcToken,uint256)";
+//    String tokenParams = "\"nmb\",111";
+//
+//    System.out.println("token:" + parseMethod(tokenMethod, tokenParams));
+//
+//
+//    String method1 = "test(uint256,string,string,uint256[])";
+//    String expected1  = "db103cf30000000000000000000000000000000000000000000000000000000000000005000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000000000000000000000000000000000000c0000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000014200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000143000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000003";
+//    String method2 = "test(uint256,string,string,uint256[3])";
+//    String expected2 = "000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000003";
+//    String listString = "1 ,\"B\",\"C\", [1, 2, 3]";
+//    System.out.println(parseMethod(method1, listString));
+//    System.out.println(parseMethod(method2, listString));
+//
+//    String bytesValue1 = "\"0112313\",112313";
+//
+//    System.out.println(parseMethod(byteMethod1, bytesValue1));
+    Function permit = Function.parse("permitLzSend(address,address," +
+        "(uint32,bytes32,uint256,uint256,bytes,bytes,bytes),(uint256,uint256)," +
+        "address,uint256,uint256,uint256,uint256,bytes)");
+    Tuple arg = Tuple.from(
+        Address.wrap("0xA3e456Eda3b61B596DB60a3C346130f62FdC71eF"),
+        Address.wrap("0xA3e456Eda3b61B596DB60a3C346130f62FdC71eF"),
+        Tuple.from(0L, new byte[32], BigInteger.ZERO, BigInteger.ZERO, new byte[0], new byte[0], new byte[0]),
+        Tuple.of(BigInteger.ZERO, BigInteger.ZERO),
+        Address.wrap("0xA3e456Eda3b61B596DB60a3C346130f62FdC71eF"),
+        BigInteger.ZERO, BigInteger.ZERO, BigInteger.ZERO, BigInteger.ZERO,
+        new byte[0]);
+    System.out.println(Hex.toHexString(permit.encodeCall(arg).array()));
   }
 
   public static String generateOccupationConstantPrivateKey() {

@@ -769,9 +769,9 @@ public class WalletApi {
         passwd = getUnifiedPassword();
       } else if (Utils.getPassword() == null) {
         System.out.println("Please input your password.");
-        password = Utils.inputPassword(false);
+        passwd = char2Byte(Utils.inputPassword(false));
       } else {
-        password = Utils.getPassword().toCharArray();
+        passwd = char2Byte(Utils.getPassword().toCharArray());
       }
       String ledgerPath = getLedgerPath(passwd, wf);
       if (isLedgerFile) {
@@ -804,8 +804,6 @@ public class WalletApi {
           return null;
         }
       } else {
-        byte[] passwd = org.tron.keystore.StringUtils.char2Byte(password);
-        org.tron.keystore.StringUtils.clear(password);
         if (isEckey) {
           transaction = TransactionUtils.sign(transaction, this.getEcKey(wf, passwd));
         } else {
@@ -2772,6 +2770,7 @@ public class WalletApi {
 
     if (transactionExtention == null || !transactionExtention.getResult().getResult()) {
       System.out.println("RPC create call trx" + failedHighlight() + "!");
+      System.out.println("EnergyUsed = " + transactionExtention.getEnergyUsed());
       System.out.println("Code = " + transactionExtention.getResult().getCode());
       System.out
           .println("Message = " + transactionExtention.getResult().getMessage().toStringUtf8());
