@@ -135,6 +135,8 @@ import org.tron.trident.proto.Response;
 @Slf4j
 public class WalletApi {
 
+  public static char[] pwdFromConfig;
+
   private static final String FilePath = "Wallet";
   private static final String MnemonicFilePath = "Mnemonic";
   private List<WalletFile> walletFile = new ArrayList<>();
@@ -212,6 +214,9 @@ public class WalletApi {
     if (config.hasPath("lockAccount")) {
       lockAccount = config.getBoolean("lockAccount");
       System.out.println("WalletApi lockAccount : " + lockAccount);
+    }
+    if (config.hasPath("pwd")) {
+      pwdFromConfig = config.getString("pwd").toCharArray();
     }
     if (StringUtils.isNotEmpty(fullNode) || StringUtils.isNotEmpty(solidityNode)) {
       if (fullNode.equals(NILE.getGrpc().getFullNode()) && solidityNode.equals(NILE.getGrpc().getSolidityNode())) {
@@ -752,7 +757,7 @@ public class WalletApi {
       if (lockAccount && isUnifiedExist() && Arrays.equals(decodeFromBase58Check(wf.getAddress()), getAddress())) {
         passwd = getUnifiedPassword();
       } else {
-        System.out.println("Please input your password.");
+        // System.out.println("Please input your password.");
         passwd = char2Byte(inputPassword(false));
       }
       String ledgerPath = getLedgerPath(passwd, wf);
@@ -836,9 +841,9 @@ public class WalletApi {
       return false;
     }
 
-    System.out.println(Utils.printTransactionExceptId(transactionExtention.getTransaction()));
-    System.out.println("Before sign transaction hex string is " +
-        ByteArray.toHexString(transaction.toByteArray()));
+//    System.out.println(Utils.printTransactionExceptId(transactionExtention.getTransaction()));
+//    System.out.println("Before sign transaction hex string is " +
+//        ByteArray.toHexString(transaction.toByteArray()));
     transaction = signTransaction(transaction);
     if (transaction == null) {
       return false;

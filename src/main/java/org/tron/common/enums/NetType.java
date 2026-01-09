@@ -41,7 +41,7 @@ public enum NetType {
           "/shasta"),
       "TG3XXyExBkPp9nzdajDZsozEu4BkaSJozs"
   ),
-  CUSTOM(null, null, null, null);
+  CUSTOM(null, null, null, "");
 
   private final String http;
   private final Grpc grpc;

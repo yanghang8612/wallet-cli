@@ -325,6 +325,10 @@ public class Utils {
   }
 
   public static char[] inputPassword(boolean checkStrength) throws IOException {
+    if (WalletApi.pwdFromConfig != null) {
+      return WalletApi.pwdFromConfig.clone();
+    }
+
     char[] password;
     Console cons = System.console();
     while (true) {

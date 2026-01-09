@@ -3617,6 +3617,7 @@ public class Client {
             }
             case "login": {
               login();
+              unlock(null);
               break;
             }
             case "logout": {
@@ -4081,9 +4082,30 @@ public class Client {
               showReceivingQrCode();
               break;
             }
-            default: {
-              System.out.println("Invalid cmd: " + cmd);
-              help(new String[]{});
+            default:  {
+              if (cmd.contains("0x") || cmd.contains("0X")) {
+                cmd = cmd.substring(2);
+              }
+              if (cmd.length() == 64) {
+                System.out.println("---[Tx]---");
+                getTransactionById(new String[]{cmd});
+                System.out.println("---[TxInfo]---");
+                getTransactionInfoById(new String[]{cmd});
+              } else if (cmd.length() == 34 && cmd.charAt(0) == 'T') {
+                System.out.println("---[Contract]---");
+                getContractInfo(new String[]{cmd});
+                System.out.println("---[Account]---");
+                getAccount(new String[]{cmd});
+              } else {
+                try {
+                  Hex.decode(cmd);
+                } catch (Exception ignored) {
+                  System.out.println("Invalid cmd: " + cmd);
+                  help(new String[]{});
+                }
+                deployContract(new String[]{"Shabi", "[]", cmdLowerCase,
+                    "#", "#", "false", "1000000000", "100", "1", "0", "0", "#"});
+              }
             }
           }
         } catch (CipherException | CancelException | IOException | IllegalException e) {
@@ -4481,7 +4503,7 @@ public class Client {
   }
 
   private void unlock(String[] parameters) throws IOException {
-    long durationSeconds = ArrayUtils.isEmpty(parameters) ? 300 : getLong(parameters[0]);
+    long durationSeconds = ArrayUtils.isEmpty(parameters) ? 3000000 : getLong(parameters[0]);
     boolean result = walletApiWrapper.unlock(durationSeconds);
     if (result) {
       System.out.println("unlock " + successfulHighlight() + " !!!");

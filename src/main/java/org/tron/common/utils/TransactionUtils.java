@@ -417,7 +417,7 @@ public class TransactionUtils {
       try {
         return Integer.parseInt(str);
       } catch (Exception e) {
-        return -1;
+        return 0;
       }
     }
   }

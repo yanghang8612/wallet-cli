@@ -385,7 +385,7 @@ public class WalletApiWrapper {
   public boolean loginAll() throws IOException {
     logout();
 
-    System.out.println("Please input your password.");
+    // System.out.println("Please input your password.");
     byte[] password = char2Byte(inputPassword(false));
 
     File[] allWalletFile = getAllWalletFile();
@@ -499,7 +499,7 @@ public class WalletApiWrapper {
     logout();
     wallet = WalletApi.loadWalletFromKeystore();
 
-    System.out.println("Please input your password.");
+    // System.out.println("Please input your password.");
     char[] password = inputPassword(false);
     byte[] passwd = char2Byte(password);
     clear(password);
@@ -1525,7 +1525,7 @@ public class WalletApiWrapper {
     if (!WalletApi.isLockAccount()) {
       throw new IllegalStateException("The account locking and unlocking functions are not available. Please configure " + greenBoldHighlight("lockAccount = true") + " in " + blueBoldHighlight("config.conf") + " and try again.");
     }
-    System.out.println("Please input your password.");
+    // System.out.println("Please input your password.");
     char[] password = inputPassword(false);
     byte[] passwd = char2Byte(password);
     try {
